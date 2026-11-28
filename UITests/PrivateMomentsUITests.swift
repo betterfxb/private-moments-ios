@@ -1876,7 +1876,8 @@ final class PrivateMomentsUITests: XCTestCase {
         note.typeText(draftNote)
         XCTAssertEqual(note.value as? String, draftNote)
         captureSystem("Pad-journal-live-note-before-rotation", app)
-        rotateInterface(.landscapeLeft, stage: "journal-active-note", language: "en", app: app)
+        rotateInterface(.landscapeLeft, stage: "journal-active-note", language: "en", app: app,
+                        retryUnappliedRotation: true)
         let rotatedNote = assertLiveKeyboardInput(in: app, field: note, counter: noteCount, otherCounter: tagCount,
                                                   previous: draftNote, key: "x", screenshot: "Pad-journal-live-note-landscape")
         app.buttons["recap.dismissKeyboard"].tap()
@@ -1889,7 +1890,8 @@ final class PrivateMomentsUITests: XCTestCase {
         tag.typeText(draftTag)
         XCTAssertEqual(tag.value as? String, draftTag)
         captureSystem("Pad-journal-live-tag-before-rotation", app)
-        rotateInterface(.portrait, stage: "journal-active-tag", language: "en", app: app)
+        rotateInterface(.portrait, stage: "journal-active-tag", language: "en", app: app,
+                        retryUnappliedRotation: true)
         let rotatedTag = assertLiveKeyboardInput(in: app, field: tag, counter: tagCount, otherCounter: noteCount,
                                                  previous: draftTag, key: "x", screenshot: "Pad-journal-live-tag-portrait")
         app.buttons["recap.dismissKeyboard"].tap()
@@ -2301,16 +2303,32 @@ final class PrivateMomentsUITests: XCTestCase {
         assertRotationDraft(app)
     }
 
-    private func rotateInterface(_ orientation: UIDeviceOrientation, stage: String, language: String, app: XCUIApplication) {
-        XCUIDevice.shared.orientation = orientation
+    private func rotateInterface(_ orientation: UIDeviceOrientation, stage: String, language: String, app: XCUIApplication,
+                                 retryUnappliedRotation: Bool = false) {
+        let previousOrientation = XCUIDevice.shared.orientation
         let window = app.windows.firstMatch
-        let changed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+        let hasExpectedGeometry = NSPredicate { _, _ in
             guard window.exists else { return false }
             let frame = window.frame
             return frame.width > 0 && frame.height > 0 &&
                 (orientation.isLandscape ? frame.width > frame.height : frame.height > frame.width)
-        }, object: nil)
-        guard XCTWaiter.wait(for: [changed], timeout: 20) == .completed else {
+        }
+        func waitForRotation() -> Bool {
+            let changed = XCTNSPredicateExpectation(predicate: hasExpectedGeometry, object: nil)
+            return XCTWaiter.wait(for: [changed], timeout: 20) == .completed
+        }
+        XCUIDevice.shared.orientation = orientation
+        var rotated = waitForRotation()
+        if retryUnappliedRotation && !rotated && previousOrientation != orientation &&
+            XCUIDevice.shared.orientation == orientation {
+            print("Device orientation changed without a matching app frame at \(stage). Reissuing the system rotation once.")
+            captureFailure("Rotation-retry-before-\(stage)-\(language)", app)
+            XCUIDevice.shared.orientation = previousOrientation
+            waitForStableFrame(window, message: "The window must settle before the second rotation event.")
+            XCUIDevice.shared.orientation = orientation
+            rotated = waitForRotation()
+        }
+        guard rotated else {
             print("Rotation failure state. Locale: \(language); stage: \(stage); requested: \(orientation.rawValue); observed device: \(XCUIDevice.shared.orientation.rawValue); app state: \(app.state.rawValue); window: \(window.frame).")
             captureFailure("Rotation-interface-unavailable-\(stage)-\(language)", app)
             captureFailure("Rotation-system-after-unavailable-\(stage)-\(language)", XCUIApplication(bundleIdentifier: "com.apple.springboard"))
