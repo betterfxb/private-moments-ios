@@ -1900,11 +1900,13 @@ final class PrivateMomentsUITests: XCTestCase {
         tap(tag, in: app)
         XCTAssertEqual(tag.value as? String, rotatedTag)
         XCTAssertTrue(keyboard.waitForExistence(timeout: 10) && keyboard.isHittable)
+        let tagBeforeDrag = try markCurrentInsertionPoint(in: tag, preserving: rotatedTag)
         let narrow = try resizeIPadWindow(app, targetWidth: wide.width * 0.49, name: "journal-live-tag",
                                           keyboard: keyboard)
         XCTAssertLessThanOrEqual(narrow.width, wide.width * 0.58)
         let savedTag = assertLiveKeyboardInput(in: app, field: tag, counter: tagCount, otherCounter: noteCount,
-                                               previous: rotatedTag, key: "y", screenshot: "Pad-journal-live-tag-narrow")
+                                               previous: tagBeforeDrag, key: "y", afterMarkedInsertionPoint: true,
+                                               screenshot: "Pad-journal-live-tag-narrow")
         let addTag = app.buttons["recap.addTagKeyboard"].firstMatch
         XCTAssertTrue(addTag.isHittable)
         addTag.tap()
@@ -1913,11 +1915,13 @@ final class PrivateMomentsUITests: XCTestCase {
         tap(note, in: app)
         XCTAssertEqual(note.value as? String, rotatedNote)
         XCTAssertTrue(keyboard.waitForExistence(timeout: 10) && keyboard.isHittable)
+        let noteBeforeDrag = try markCurrentInsertionPoint(in: note, preserving: rotatedNote)
         let expanded = try resizeIPadWindow(app, targetWidth: wide.width * 0.75, name: "journal-live-note",
                                             keyboard: keyboard)
         XCTAssertGreaterThanOrEqual(expanded.width - narrow.width, 48)
         let finalNote = assertLiveKeyboardInput(in: app, field: note, counter: noteCount, otherCounter: tagCount,
-                                                previous: rotatedNote, key: "y", screenshot: "Pad-journal-live-note-expanded")
+                                                previous: noteBeforeDrag, key: "y", afterMarkedInsertionPoint: true,
+                                                screenshot: "Pad-journal-live-note-expanded")
         let save = app.buttons["recap.saveToolbar"]
         XCTAssertTrue(save.isEnabled && save.isHittable && expanded.contains(save.frame))
         XCTAssertFalse(save.frame.intersects(keyboard.frame))
@@ -1933,8 +1937,18 @@ final class PrivateMomentsUITests: XCTestCase {
         capture("Pad-journal-live-saved-record", app, stableSurface: savedNote)
     }
 
+    private func markCurrentInsertionPoint(in field: XCUIElement, preserving previous: String) throws -> String {
+        // Reopening a field may place the caret anywhere. Mark its actual position before dragging.
+        field.typeText("z")
+        let marked = try XCTUnwrap(field.value as? String)
+        XCTAssertEqual(marked.count, previous.count + 1)
+        XCTAssertEqual(marked.replacingOccurrences(of: "z", with: "", options: .caseInsensitive), previous)
+        return marked
+    }
+
     private func assertLiveKeyboardInput(in app: XCUIApplication, field: XCUIElement, counter: XCUIElement,
                                          otherCounter: XCUIElement, previous: String, key: String,
+                                         afterMarkedInsertionPoint: Bool = false,
                                          screenshot: String) -> String {
         let keyboard = app.keyboards.firstMatch
         let character = keyboard.keys.matching(NSPredicate(format: "label ==[c] %@", key)).firstMatch
@@ -1948,9 +1962,19 @@ final class PrivateMomentsUITests: XCTestCase {
         }
         XCTAssertEqual(field.value as? String, previous)
         XCTAssertFalse(otherCounter.exists)
+        var insertionPoint = previous.endIndex
+        if afterMarkedInsertionPoint {
+            guard let marker = previous.firstIndex(where: { $0 == "z" || $0 == "Z" }) else {
+                XCTFail("The pre-drag input must contain the insertion marker.")
+                return previous
+            }
+            insertionPoint = previous.index(after: marker)
+        }
+        let prefix = previous[..<insertionPoint]
+        let suffix = previous[insertionPoint...]
+        let expected = [key, key.uppercased()].map { "\(prefix)\($0)\(suffix)" }
         // Tap a system key without refocusing the field or using element.typeText.
         character.tap()
-        let expected = [previous + key, previous + key.uppercased()]
         let entered = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             guard let value = field.value as? String else { return false }
             return expected.contains(value)

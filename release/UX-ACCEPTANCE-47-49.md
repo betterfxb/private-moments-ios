@@ -15,3 +15,5 @@
 首轮 `f27a70d` 确认应用全屏从 1032 × 1376 变为 1376 × 1032 点。失败处的辅助功能层级仍标记备注为键盘焦点，软件键盘和备注计数也在。测试查询小写 `x`，实际按钮的可访问名称为 `X`。按键查询改为兼容两种大小写，仍由软件键盘点按验证字符进入原来的插入位置。[首轮作业](https://github.com/betterfxb/private-moments-ios/actions/runs/46150108845) · [XCTest 收据](evidence/batch-47/46150108845/ipad-dark-accessibility/xctest.json)
 
 该轮横屏层级记录备注框顶端在 `y = 897.5`，软件键盘从 `y = 589` 开始。备注框因此被完全遮住。第 48 批以此场景验证活动备注编辑区回到可见区域。[竖屏原图](evidence/batch-47/46150108845/ipad-dark-accessibility/Pad-journal-live-note-before-rotation.png) · [横屏问题原图](evidence/batch-47/46150108845/ipad-dark-accessibility/Pad-journal-live-note-landscape-no-live-keyboard.png)
+
+第二轮 `dee3055` 已在备注转横屏、标签转竖屏后分别用软件键盘继续输入。标签的窗口从 630 缩到 513 点，系统键盘点按也送到了原字段，但因拖动前重新点开字段时光标停在开头，测试对「总在末尾」的假设失败。现在在拖动前记录实际插入位置，拖动后必须从标记处接着输入，并完整保留原文。[第二轮作业](https://github.com/betterfxb/private-moments-ios/actions/runs/46151804132) · [窄窗原图](evidence/batch-47/46151804132/ipad-dark-accessibility/Pad-journal-live-tag-narrow-key-did-not-reach-field.png)
