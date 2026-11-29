@@ -26,6 +26,9 @@ struct MomentTimelineView: View {
     @State private var dateAndTag = TimelineDateAndTag()
     @State private var showingDateAndTag = false
     @State private var isSearchPresented = false
+    @State private var showingExpandedSearch = false
+    @State private var submittedQuery: String?
+    @State private var revealExpandedResults = false
     @FocusState private var isSearchFocused: Bool
     @State private var searchSubmissionID = UUID()
     #if DEBUG
@@ -46,6 +49,10 @@ struct MomentTimelineView: View {
 
     private var query: String { searchText.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var hasActiveFilters: Bool { filter != .all || favoritesOnly || dateAndTag.isActive || !query.isEmpty }
+
+    private var showsFullQuery: Bool {
+        dynamicTypeSize.isAccessibilitySize && !isSearchFocused && !query.isEmpty && submittedQuery == query
+    }
 
     private var showsAccessibilitySearchScope: Bool {
         // Search submission dismisses focus before the native scroll settles.
@@ -108,6 +115,9 @@ struct MomentTimelineView: View {
 
                         resultSummary(matches.count)
                             .id("timeline.results")
+                        if showsFullQuery {
+                            fullQuery
+                        }
                         if showsAccessibilitySearchScope {
                             searchScope
                         }
@@ -167,6 +177,17 @@ struct MomentTimelineView: View {
             .modifier(TimelineScrollTiming())
             #endif
             .scrollDismissesKeyboard(.interactively)
+            .sheet(isPresented: $showingExpandedSearch, onDismiss: {
+                guard revealExpandedResults else { return }
+                revealExpandedResults = false
+                proxy.scrollTo("timeline.results", anchor: .top)
+            }) {
+                ExpandedTimelineSearch(query: searchText) { draft in
+                    searchInput.wrappedValue = draft
+                    submittedQuery = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+                    revealExpandedResults = true
+                }
+            }
             .onChange(of: isSearchPresented) { _, presented in
                 if presented, store.isStorageAvailable {
                     proxy.scrollTo("timeline.results", anchor: .top)
@@ -189,6 +210,11 @@ struct MomentTimelineView: View {
         .toolbarBackground(AppColors.homePaper, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbar {
+            if dynamicTypeSize.isAccessibilitySize {
+                ToolbarItem(placement: .topBarLeading) {
+                    expandedSearchButton(inSearchResults: false)
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 dateAndTagButton(inSearchResults: false)
             }
@@ -199,10 +225,14 @@ struct MomentTimelineView: View {
             }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase != .active { showingDateAndTag = false }
+            if phase != .active {
+                showingDateAndTag = false
+                showingExpandedSearch = false
+            }
         }
         .searchable(text: searchInput, isPresented: $isSearchPresented, prompt: "Search moments")
         .modifier(TimelineSearchSubmission(focus: $isSearchFocused) {
+            submittedQuery = query
             searchSubmissionID = UUID()
         })
         .task { store.reload() }
@@ -243,11 +273,55 @@ struct MomentTimelineView: View {
     private var resultActions: some View {
         HStack(spacing: 6) {
             if isSearchPresented && !query.isEmpty {
+                if dynamicTypeSize.isAccessibilitySize {
+                    expandedSearchButton(inSearchResults: true)
+                        .buttonStyle(.borderless)
+                }
                 dateAndTagButton(inSearchResults: true)
                     .buttonStyle(.borderless)
             }
             clearButton
         }
+    }
+
+    private func openExpandedSearch() {
+        dismissSearchKeyboard()
+        showingExpandedSearch = true
+    }
+
+    private func expandedSearchButton(inSearchResults: Bool) -> some View {
+        Button(action: openExpandedSearch) {
+            Label("Full search", systemImage: "text.magnifyingglass")
+                .labelStyle(.iconOnly)
+                .font(.system(size: 19, weight: .semibold))
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .tint(AppColors.journalAccent)
+        .disabled(!store.isStorageAvailable)
+        .accessibilityIdentifier(inSearchResults ? "timeline.search.openExpandedSearch" : "timeline.openExpandedSearch")
+    }
+
+    private var fullQuery: some View {
+        Button(action: openExpandedSearch) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Image(systemName: "pencil")
+                    .font(.system(size: 17, weight: .semibold))
+                    .accessibilityHidden(true)
+                Text(verbatim: query)
+                    .font(.system(.caption, design: .rounded))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .foregroundStyle(AppColors.journalAccent)
+            .multilineTextAlignment(.leading)
+            .modifier(JournalPanel(usesJournalPalette: true))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Full search")
+        .accessibilityValue(Text(verbatim: query))
+        .accessibilityIdentifier("timeline.fullQuery")
+        .privacySensitive()
     }
 
     private func dateAndTagButton(inSearchResults: Bool) -> some View {
@@ -294,6 +368,7 @@ struct MomentTimelineView: View {
             searchTiming?.reset()
             #endif
             searchText = ""
+            submittedQuery = nil
             filter = .all
             favoritesOnly = false
             dateAndTag = TimelineDateAndTag()
@@ -313,7 +388,7 @@ struct MomentTimelineView: View {
 
     @ViewBuilder
     private var emptyState: some View {
-        if isSearchPresented {
+        if isSearchPresented || showsFullQuery {
             // Give results priority over decorative artwork while typing.
             VStack(alignment: .leading, spacing: 8) {
                 Text(emptyTitle)
@@ -417,6 +492,54 @@ struct MomentTimelineView: View {
         .accessibilityHint("Filters your private records by moment type")
         .disabled(!store.isStorageAvailable)
         .accessibilityIdentifier("timeline.filter")
+    }
+}
+
+private struct ExpandedTimelineSearch: View {
+    @Environment(\.dismiss) private var dismiss
+    @FocusState private var isFocused: Bool
+    @State private var draft: String
+    let onSearch: (String) -> Void
+
+    init(query: String, onSearch: @escaping (String) -> Void) {
+        _draft = State(initialValue: query)
+        self.onSearch = onSearch
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                TextField("Search moments", text: $draft, axis: .vertical)
+                    .font(.system(.callout, design: .rounded))
+                    .lineLimit(isFocused ? 5 : nil)
+                    .focused($isFocused)
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+                    .modifier(JournalInput())
+                    .accessibilityIdentifier("timeline.expandedSearch.field")
+                    .privacySensitive()
+                    .padding(.horizontal, AppSpacing.page)
+                    .padding(.vertical, 16)
+                    .frame(maxWidth: 680)
+                    .frame(maxWidth: .infinity)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .background(AppColors.homePaper.ignoresSafeArea())
+            .navigationTitle("Search")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Search") {
+                        onSearch(draft)
+                        dismiss()
+                    }
+                    .accessibilityIdentifier("timeline.expandedSearch.apply")
+                }
+            }
+        }
     }
 }
 
