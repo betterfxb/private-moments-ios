@@ -1878,6 +1878,7 @@ final class PrivateMomentsUITests: XCTestCase {
         captureSystem("Pad-journal-live-note-before-rotation", app)
         rotateInterface(.landscapeLeft, stage: "journal-active-note", language: "en", app: app,
                         retryUnappliedRotation: true)
+        assertNoteEditorAboveKeyboard(note, counter: noteCount, stage: "landscape", in: app)
         let rotatedNote = assertLiveKeyboardInput(in: app, field: note, counter: noteCount, otherCounter: tagCount,
                                                   previous: draftNote, key: "x", screenshot: "Pad-journal-live-note-landscape")
         app.buttons["recap.dismissKeyboard"].tap()
@@ -1921,6 +1922,7 @@ final class PrivateMomentsUITests: XCTestCase {
         let expanded = try resizeIPadWindow(app, targetWidth: wide.width * 0.75, name: "journal-live-note",
                                             keyboard: keyboard)
         XCTAssertGreaterThanOrEqual(expanded.width - narrow.width, 48)
+        assertNoteEditorAboveKeyboard(note, counter: noteCount, stage: "expanded", in: app)
         let finalNote = assertLiveKeyboardInput(in: app, field: note, counter: noteCount, otherCounter: tagCount,
                                                 previous: noteBeforeDrag, key: "y", afterMarkedInsertionPoint: true,
                                                 screenshot: "Pad-journal-live-note-expanded")
@@ -1940,6 +1942,22 @@ final class PrivateMomentsUITests: XCTestCase {
         reveal(savedTags, in: app)
         XCTAssertTrue(savedTags.label.components(separatedBy: " · ").contains(savedTag))
         capture("Pad-journal-live-saved-tags", app, stableSurface: savedTags)
+    }
+
+    private func assertNoteEditorAboveKeyboard(_ note: XCUIElement, counter: XCUIElement, stage: String,
+                                              in app: XCUIApplication) {
+        let keyboard = app.keyboards.firstMatch
+        let visible = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            guard note.exists, note.isHittable, counter.isHittable, keyboard.isHittable else { return false }
+            let field = note.frame
+            let top = app.navigationBars.firstMatch.frame.maxY
+            let lowerEdge = min(counter.frame.minY, keyboard.frame.minY, app.windows.firstMatch.frame.maxY)
+            return !field.isEmpty && field.minY >= top - 2 && field.maxY <= lowerEdge + 2
+        }, object: nil)
+        if XCTWaiter.wait(for: [visible], timeout: 10) != .completed {
+            captureFailure("Pad-journal-live-note-\(stage)-obscured", app)
+            XCTFail("The focused note editor must be fully visible between the navigation bar and keyboard controls.")
+        }
     }
 
     private func markCurrentInsertionPoint(in field: XCUIElement, preserving previous: String) throws -> String {
@@ -2326,9 +2344,13 @@ final class PrivateMomentsUITests: XCTestCase {
             XCUIDevice.shared.orientation == orientation {
             print("Device orientation changed without a matching app frame at \(stage). Reissuing the system rotation once.")
             captureFailure("Rotation-retry-before-\(stage)-\(language)", app)
-            XCUIDevice.shared.orientation = previousOrientation
-            waitForStableFrame(window, message: "The window must settle before the second rotation event.")
-            XCUIDevice.shared.orientation = orientation
+            if orientation.isLandscape {
+                XCUIDevice.shared.orientation = orientation == .landscapeLeft ? .landscapeRight : .landscapeLeft
+            } else {
+                XCUIDevice.shared.orientation = previousOrientation
+                waitForStableFrame(window, message: "The window must settle before the second rotation event.")
+                XCUIDevice.shared.orientation = orientation
+            }
             rotated = waitForRotation()
         }
         guard rotated else {

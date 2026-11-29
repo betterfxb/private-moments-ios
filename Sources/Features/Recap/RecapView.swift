@@ -159,8 +159,12 @@ struct RecapView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .onChange(of: focusedField) { _, _ in revealTagEditor(using: scroll) }
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { _ in
-                revealTagEditor(using: scroll)
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { _ in
+                if focusedField == .note {
+                    scroll.scrollTo(InputField.note, anchor: .top)
+                } else {
+                    revealTagEditor(using: scroll)
+                }
             }
         }
         .background((usesJournalPalette ? AppColors.homePaper : AppColors.background).ignoresSafeArea())
@@ -689,6 +693,7 @@ struct RecapView: View {
                 .accessibilityIdentifier("recap.note")
                 .autocorrectionDisabled()
                 .privacySensitive()
+                .id(InputField.note)
             if showsInlineFieldCounts {
                 noteCount
                     .frame(maxWidth: .infinity, alignment: .trailing)

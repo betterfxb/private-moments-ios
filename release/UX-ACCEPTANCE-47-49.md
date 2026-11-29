@@ -5,7 +5,7 @@
 | 批次 | 目标与范围 | 依赖 | 验收标准 |
 | --- | --- | --- | --- |
 | 47 | iPad 软件键盘开启时旋转真实界面和拖动窗口。覆盖未提交的标签、已选标签、备注和编辑焦点。 | 第 46 批及原生 Windowed Apps 测试工具。 | 检查应用窗体方向和宽度。变换后不重新点击字段，直接按软件键盘的字符键，核对字符进入原字段。保存后检查标签、备注及原生截图。 |
-| 48 | 按第 47 批的截图和实测，解决原生编辑流程中仍可复现的操作阻碍。优先处理活动字段或可达操作，复用编辑组件和草稿。 | 第 47 批定位出可重复的状态及验收步骤。 | 原失败或不便的路径通过，键盘开启时可看清活动字段和相关操作，常规字号与最大辅助字号没有回退。 |
+| 48 | iPad 横屏或缩放后，把被遮住的活动备注框滚回可见区域，沿用原生编辑器和草稿。 | 第 47 批原图和层级能复现横屏备注框被挡。 | 备注框完整位于导航栏与键盘工具之间，保持原插入位置，保存后可读回原文。标准与最大辅助字号都执行。 |
 | 49 | 用生产代码相同的版本做 iPad 与 iPhone 集成回归，归档原图和结果，更新项目记忆。 | 第 47、48 批各自通过。 | iPad 键盘连续性、受影响的 iPhone 双语路径和核心无签名回归通过。记录本轮运行链接和剩余设备验收。 |
 
 需要实际设备的中文拼音候选、外接键盘、VoiceOver 和签名安装继续记录在[设备与产品待确认清单](DEVICE-AND-RECOVERY-DECISIONS.md)。
@@ -21,3 +21,9 @@
 第三轮 `21f4714` 的设备方向已报告横屏，应用窗口仍为 1032 × 1376 点，未进入旋转后的输入验证。仅在设备方向已变且窗口未跟随的情况下允许重新发送一次系统旋转事件。验收仍需要窗口实际旋转，操作期间测试不会点回字段。[第三轮作业](https://github.com/betterfxb/private-moments-ios/actions/runs/46202656989)
 
 `1bb918b` 的首台模拟器在 Xcode 启动应用时超时。新模拟器中，标准和最大辅助字号均完成键盘开启时的两次旋转，以及 630 → 513 → 768 点的窗口拖动，并在原插入位置继续输入。两次都保存并进入了时间线详情，最终断言错把详情中合并显示的多枚标签当成单独的文本控件。末尾按详情实际呈现逐项核对完整标签和备注原文。[启动超时](https://github.com/betterfxb/private-moments-ios/actions/runs/46203672192) · [标准字号](https://github.com/betterfxb/private-moments-ios/actions/runs/46204873342) · [最大辅助字号](https://github.com/betterfxb/private-moments-ios/actions/runs/46204876805)
+
+`ce0cea2` 标准字号通过完整 XCTest，包含保存后读回多行备注和合并标签中的完整自定义标签。并行的最大辅助字号作业再次遇到设备方向与实际窗口不一致。第 48 批保留全套输入断言，并用两个横屏方向验证实际窗口。[完整通过](https://github.com/betterfxb/private-moments-ios/actions/runs/46209943010) · [最大辅助字号未旋转](https://github.com/betterfxb/private-moments-ios/actions/runs/46209942367)
+
+## 第 48 批 · 让编辑中的备注保持可见
+
+两种字号的基线均复现横屏备注遮挡。标准字号下备注框从 `y = 1048.5` 开始，最大辅助字号为 `y = 898.5`，软件键盘从 `y = 589` 开始。窗口重排后使用现有滚动容器定位当前备注框，保留编辑器、草稿和焦点。原生测试直接比较编辑框、导航栏、键盘和工具栏的位置，再从软件键盘继续输入。[标准字号基线](evidence/batch-47/46204873342/ipad-light/Pad-journal-live-note-landscape.png) · [最大辅助字号基线](evidence/batch-47/46204876805/ipad-dark-accessibility/Pad-journal-live-note-landscape.png) · [原生滚动定位](https://developer.apple.com/documentation/swiftui/scrollviewproxy/scrollto(_:anchor:))
