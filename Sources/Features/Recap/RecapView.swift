@@ -446,6 +446,8 @@ struct RecapView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .buttonStyle(.bordered)
+            .accessibilityLabel("Occurrence date")
+            .accessibilityValue(Text(verbatim: timing.occurredAt.formatted(date: .long, time: .omitted)))
             .accessibilityIdentifier("recap.date.open")
             .padding(.horizontal, timingContentInset)
         } else {

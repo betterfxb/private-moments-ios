@@ -222,6 +222,7 @@ struct MomentDetailView: View {
                 .font(.system(.footnote, design: .rounded))
                 .foregroundStyle(AppColors.secondaryText)
                 .accessibilityLabel(moment.occurredAt.formatted(date: .complete, time: .shortened))
+                .accessibilityIdentifier("detail.occurrenceDate")
             if let place = moment.approximatePlace, !place.isEmpty {
                 Text(verbatim: place)
                     .font(.system(.footnote, design: .rounded))

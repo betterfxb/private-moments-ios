@@ -18,6 +18,8 @@ struct TodayView: View {
     let onDiscardDraft: () -> Void
     @State private var showingDatePicker = false
     @State private var dateToView = Date.now
+    @State private var revealDayAfterPickerDismissal = false
+    private enum ScrollAnchor { case selectedDay }
 
     private var visibleMoments: [Moment] {
         guard let selectedDate else { return store.recentMoments }
@@ -56,11 +58,24 @@ struct TodayView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 0) {
-                cover
-                journal
-                    .padding(.top, -18)
+        ScrollViewReader { scroll in
+            ScrollView {
+                VStack(spacing: 0) {
+                    cover
+                    journal
+                        .padding(.top, -18)
+                }
+            }
+            .onChange(of: selectedDate) { _, date in
+                guard date != nil, !revealDayAfterPickerDismissal else { return }
+                scroll.scrollTo(ScrollAnchor.selectedDay, anchor: .top)
+            }
+            .sheet(isPresented: $showingDatePicker, onDismiss: {
+                guard revealDayAfterPickerDismissal else { return }
+                revealDayAfterPickerDismissal = false
+                scroll.scrollTo(ScrollAnchor.selectedDay, anchor: .top)
+            }) {
+                calendarSheet
             }
         }
         .background(AppColors.homePaper.ignoresSafeArea())
@@ -82,9 +97,6 @@ struct TodayView: View {
                 .disabled(!store.isStorageAvailable)
                 .accessibilityIdentifier("today.chooseDate")
             }
-        }
-        .sheet(isPresented: $showingDatePicker) {
-            calendarSheet
         }
         .task { store.reload() }
     }
@@ -206,26 +218,34 @@ struct TodayView: View {
                         Text(selectedDate.map { $0.formatted(date: .abbreviated, time: .omitted) } ?? AppLocalization.string("Recent moments"))
                             .font(.system(.headline, design: .rounded).weight(.semibold))
                             .foregroundStyle(AppColors.text)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityAddTraits(.isHeader)
                             .accessibilityIdentifier("today.dateFilterTitle")
                         Spacer(minLength: 0)
                         Text(AppLocalization.format("%lld saved", selectedDate == nil ? store.moments.count : visibleMoments.count))
                             .font(.system(.caption, design: .rounded))
                             .foregroundStyle(AppColors.secondaryText)
                     }
-                    if selectedDate != nil {
+                    if let day = selectedDate {
+                        if Calendar.current.startOfDay(for: day) <= .now {
+                            Button { onAddRecord(min(day, .now)) } label: {
+                                Label("Add for this day", systemImage: "plus")
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            .buttonStyle(SecondaryActionButtonStyle())
+                            .accessibilityIdentifier("today.addSelectedDate")
+                        }
                         Button("Show recent moments") { selectedDate = nil }
                             .font(.subheadline)
                             .frame(minHeight: 44)
                             .accessibilityIdentifier("today.clearDateFilter")
                     }
                     if visibleMoments.isEmpty {
-                        EmptyStateCard(
-                            title: selectedDate == nil ? "No moments here yet" : "No moments on this day",
-                            message: selectedDate == nil
-                                ? "Your timeline will appear here after you save a moment."
-                                : "Choose another day or add a past moment.",
-                            symbol: "heart"
-                        )
+                        if selectedDate == nil {
+                            EmptyStateCard(title: "No moments here yet",
+                                           message: "Your timeline will appear here after you save a moment.",
+                                           symbol: "heart")
+                        }
                     } else {
                         LazyVStack(spacing: 10) {
                             ForEach(visibleMoments) { moment in
@@ -237,6 +257,7 @@ struct TodayView: View {
                         }
                     }
                 }
+                .id(ScrollAnchor.selectedDay)
 
                 VStack(spacing: 4) {
                     weekSelector
@@ -304,10 +325,16 @@ struct TodayView: View {
     private var calendarSheet: some View {
         NavigationStack {
             ScrollView {
-                Button("Today") { dateToView = .now }
-                    .buttonStyle(.bordered)
-                    .accessibilityIdentifier("today.selectToday")
-                    .padding(.top)
+                adaptiveLayout {
+                    Button("Today") { dateToView = .now }
+                        .accessibilityIdentifier("today.selectToday")
+                    if let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: .now) {
+                        Button("Yesterday") { dateToView = yesterday }
+                            .accessibilityIdentifier("today.selectYesterday")
+                    }
+                }
+                .buttonStyle(.bordered)
+                .padding(.top)
                 DatePicker("View a day", selection: $dateToView, displayedComponents: .date)
                     .datePickerStyle(.graphical)
                     .tint(AppColors.controlTint)
@@ -323,6 +350,7 @@ struct TodayView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Show day") {
+                        revealDayAfterPickerDismissal = true
                         selectedDate = dateToView
                         showingDatePicker = false
                     }
