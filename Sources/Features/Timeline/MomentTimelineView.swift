@@ -303,25 +303,41 @@ struct MomentTimelineView: View {
     }
 
     private var fullQuery: some View {
-        Button(action: openExpandedSearch) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Image(systemName: "pencil")
-                    .font(.system(size: 17, weight: .semibold))
-                    .accessibilityHidden(true)
-                Text(verbatim: query)
-                    .font(.system(.caption, design: .rounded))
-                    .fixedSize(horizontal: false, vertical: true)
+        HStack(alignment: .top, spacing: 8) {
+            Button(action: openExpandedSearch) {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Image(systemName: "pencil")
+                        .font(.system(size: 17, weight: .semibold))
+                        .accessibilityHidden(true)
+                    Text(verbatim: query)
+                        .font(.system(.caption, design: .rounded))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
             }
-            .foregroundStyle(AppColors.journalAccent)
-            .multilineTextAlignment(.leading)
-            .modifier(JournalPanel(usesJournalPalette: true))
-            .contentShape(Rectangle())
+            .accessibilityLabel("Full search")
+            .accessibilityValue(Text(verbatim: query))
+            .accessibilityIdentifier("timeline.fullQuery")
+            .privacySensitive()
+
+            Button {
+                dismissSearchKeyboard()
+                searchInput.wrappedValue = ""
+                submittedExpandedQuery = nil
+            } label: {
+                Label("Clear search", systemImage: "xmark.circle")
+                    .labelStyle(.iconOnly)
+                    .font(.system(size: 20, weight: .semibold))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("timeline.clearQuery")
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Full search")
-        .accessibilityValue(Text(verbatim: query))
-        .accessibilityIdentifier("timeline.fullQuery")
-        .privacySensitive()
+        .foregroundStyle(AppColors.journalAccent)
+        .modifier(JournalPanel(usesJournalPalette: true))
     }
 
     private func dateAndTagButton(inSearchResults: Bool) -> some View {
@@ -509,27 +525,45 @@ private struct ExpandedTimelineSearch: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                TextField("Search moments", text: $draft, axis: .vertical)
-                    .font(.system(.callout, design: .rounded))
-                    .lineLimit(isFocused ? 5 : nil)
-                    .focused($isFocused)
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
-                    .modifier(JournalInput())
-                    .accessibilityIdentifier("timeline.expandedSearch.field")
-                    .privacySensitive()
-                    .padding(.horizontal, AppSpacing.page)
-                    .padding(.vertical, 16)
-                    .frame(maxWidth: 680)
-                    .frame(maxWidth: .infinity)
+                VStack(alignment: .leading, spacing: 8) {
+                    TextField("Search moments", text: $draft, axis: .vertical)
+                        .font(.system(.callout, design: .rounded))
+                        .lineLimit(isFocused ? 5 : nil)
+                        .focused($isFocused)
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(.never)
+                        .modifier(JournalInput())
+                        .accessibilityIdentifier("timeline.expandedSearch.field")
+                        .privacySensitive()
+                    HStack {
+                        PasteButton(payloadType: String.self) { values in
+                            if let text = values.first { draft = text }
+                        }
+                        .labelStyle(.iconOnly)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .accessibilityIdentifier("timeline.expandedSearch.paste")
+                        Spacer()
+                        Button("Clear") { draft = "" }
+                            .font(.system(.caption, design: .rounded).weight(.semibold))
+                            .frame(minWidth: 44, minHeight: 44)
+                            .disabled(draft.isEmpty)
+                            .accessibilityIdentifier("timeline.expandedSearch.clear")
+                    }
+                    .tint(AppColors.journalAccent)
+                }
+                .padding(.horizontal, AppSpacing.page)
+                .padding(.vertical, 16)
+                .frame(maxWidth: 680)
+                .frame(maxWidth: .infinity)
             }
             .scrollDismissesKeyboard(.interactively)
             .background(AppColors.homePaper.ignoresSafeArea())
-            .navigationTitle("Search")
+            .navigationTitle("Full search")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
+                        .accessibilityIdentifier("timeline.expandedSearch.cancel")
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Search") {
