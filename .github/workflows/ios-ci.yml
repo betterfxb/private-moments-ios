@@ -221,6 +221,7 @@ jobs:
           SIMULATOR_FAMILY: ${{ matrix.family }}
           SIMULATOR_APPEARANCE: ${{ matrix.appearance }}
           SIMULATOR_TEXT_SIZE: ${{ matrix.text_size }}
+          SIMULATOR_SCENARIO: ${{ inputs.rotation_start || 'reference' }}
         run: |
           destination="$(xcrun simctl list devices available --json | python3 -c '
           import json
@@ -247,8 +248,15 @@ jobs:
                   devices = [d for d in devices if d["name"].startswith("iPhone")]
               if devices:
                   device = devices[0]
+                  udid = device["udid"]
+                  if os.environ.get("SIMULATOR_SCENARIO") in {"journal-keyboard-rotation", "journal-keyboard-resize"}:
+                      udid = subprocess.check_output([
+                          "xcrun", "simctl", "create", "Private Moments iPad validation",
+                          device["deviceTypeIdentifier"], runtime,
+                      ], text=True).strip()
+                      print("Created a disposable simulator for this diagnostic.", file=sys.stderr)
                   print("Selected: {} ({})".format(device["name"], runtime), file=sys.stderr)
-                  print("platform=iOS Simulator,id={}".format(device["udid"]))
+                  print("platform=iOS Simulator,id={}".format(udid))
                   raise SystemExit(0)
           raise SystemExit("No simulator matched the pinned SDK runtime and required device profile.")
           ')"

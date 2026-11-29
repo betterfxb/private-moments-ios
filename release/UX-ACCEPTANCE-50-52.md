@@ -11,3 +11,9 @@
 ## 第 50 批 · 独立运行旋转与窗口编辑
 
 上轮曾记录设备方向读数和实际应用窗口不一致，综合用例也将系统窗口模式切换、旋转和拖动串在同一草稿中。将两个新分项安排在各自独立、无签名的云端模拟器中，输入断言继续依赖实际界面几何和软件键盘点按。[设备方向接口](https://developer.apple.com/documentation/xcuiautomation/xcuidevice/orientation) · [系统窗操作](https://support.apple.com/en-us/125309)
+
+在 GitHub Actions 的 `iOS CI` 选择 `rotation_smoke`，并为 `rotation_start` 指定 `journal-keyboard-rotation` 或 `journal-keyboard-resize`。各自可选择 `ipad-light` 或 `ipad-dark-accessibility`。全屏旋转用例从正常补记入口开始，保持软件键盘点按验证原字段和原光标。窄窗用例先启用 Windowed Apps，使用自己的测试库和草稿，在 513 点额外检查备注框完整位于键盘上方。两个用例各自在时间线详情核对保存值。旧的综合诊断仍可单独执行。
+
+本地接线测试先在两个新增场景上按预期失败，补齐 Bash 和工作流分派后通过。在 `9546e5e` 的首轮四个原生作业中，标准与最大辅助字号都确认全屏窗口实际经过 1032 × 1376 → 1376 × 1032 → 1032 × 1376 点，也在单独作业中确认窗口实际经过 630 → 513 → 768 点。[标准旋转](https://github.com/betterfxb/private-moments-ios/actions/runs/46218230792) · [最大字号旋转](https://github.com/betterfxb/private-moments-ios/actions/runs/46218230460) · [标准缩放](https://github.com/betterfxb/private-moments-ios/actions/runs/46218230464) · [最大字号缩放](https://github.com/betterfxb/private-moments-ios/actions/runs/46218229841)
+
+同一源码第二轮有一台最大字号模拟器在首次录入前未旋转窗口，两种横向设备读数均未改变 1032 × 1376 点窗口。为排除镜像预装模拟器的状态差异，这两个分项改用 `simctl create` 创建同型号、同运行时的新设备，然后配置外观和字号。是否有图像状态影响仍需由重复作业观察。[未通过作业](https://github.com/betterfxb/private-moments-ios/actions/runs/46219325496) · [Apple 命令行工具](https://developer.apple.com/documentation/xcode/xcode-command-line-tool-reference)
