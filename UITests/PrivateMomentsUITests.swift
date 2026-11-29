@@ -1864,6 +1864,13 @@ final class PrivateMomentsUITests: XCTestCase {
         let wide = app.windows.firstMatch.frame
         XCTAssertGreaterThanOrEqual(wide.width, 700)
         tap(app.buttons["today.addRecord"], in: app)
+        if app.buttons["recap.date.open"].exists {
+            // Confirm the simulator will rotate this window before testing keyboard-held rotation.
+            rotateInterface(.landscapeLeft, stage: "journal-rotation-readiness", language: "en", app: app,
+                            retryUnappliedRotation: true)
+            rotateInterface(.portrait, stage: "journal-rotation-readiness-return", language: "en", app: app,
+                            retryUnappliedRotation: true)
+        }
 
         let keyboard = app.keyboards.firstMatch
         let note = app.textViews["recap.note"]
