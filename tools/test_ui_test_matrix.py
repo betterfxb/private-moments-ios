@@ -95,6 +95,14 @@ class UITestMatrixTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             matrix("full", "ipad-light", "home-date-journey")
 
+    def test_long_search_uses_only_explicit_accessibility_profiles(self):
+        for profile in ["compact-dark-accessibility", "ipad-dark-accessibility"]:
+            with self.subTest(profile=profile):
+                job, = matrix("full", profile, "timeline-long-search")["include"]
+                self.assertEqual((job["profile"], job["suite"]), (profile, "timeline-long-search"))
+        with self.assertRaises(ValueError):
+            matrix("full", "compact-light", "timeline-long-search")
+
     def test_unknown_scope_or_profile_fails_closed(self):
         for scope, profile in [("unknown", "compact-light"), ("input", "unknown"), ("full", "unknown")]:
             with self.subTest(scope=scope, profile=profile), self.assertRaises(ValueError):

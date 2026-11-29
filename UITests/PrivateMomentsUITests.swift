@@ -3804,6 +3804,45 @@ final class PrivateMomentsUITests: XCTestCase {
         }
     }
 
+    func testTimelineLongSearchWrapsAndFindsTheRecord() {
+        let tag = "Winter walks by the river and letters from home"
+        let app = makeApp()
+        app.launchArguments.append("-pm-ui-test-review-comparison-fixture")
+        app.launchEnvironment["PM_UI_TEST_REVIEW_LONG_TAG"] = tag
+        app.launch()
+        selectTab("Timeline", "时间线", language: "en", app: app)
+        let open = app.buttons["timeline.openExpandedSearch"]
+        guard open.waitForExistence(timeout: 6) else {
+            let nativeSearch = revealTimelineSearch(in: app)
+            tap(nativeSearch, in: app)
+            nativeSearch.typeText(tag)
+            _ = submitTimelineSearch(language: "en", app: app)
+            captureFailure("Timeline-en-LongSearch-baseline", app)
+            return XCTFail("At accessibility sizes there must be an entry to search in a wrapping field.")
+        }
+        tap(open, in: app)
+        let field = app.descendants(matching: .any).matching(identifier: "timeline.expandedSearch.field").firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 8))
+        tap(field, in: app)
+        let shortFieldHeight = field.frame.height
+        field.typeText(tag)
+        let wraps = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            field.value as? String == tag && field.frame.height >= shortFieldHeight + 18
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [wraps], timeout: 10), .completed)
+        capture("Timeline-en-LongSearch-editing", app, stableSurface: field)
+        tap(app.buttons["timeline.expandedSearch.apply"], in: app)
+        let complete = app.buttons["timeline.fullQuery"]
+        revealFully(from: complete, through: complete, in: app)
+        XCTAssertEqual(complete.value as? String, tag)
+        XCTAssertEqual(app.staticTexts["timeline.resultCount"].label, "1 moment")
+        capture("Timeline-en-LongSearch-results", app, stableSurface: complete)
+        tap(app.buttons.matching(identifier: "moment.row").firstMatch, in: app)
+        let note = app.staticTexts["detail.note"]
+        reveal(note, in: app)
+        XCTAssertEqual(note.label, "previous-month-second-entry")
+    }
+
     func testTimelineSearchLayoutInBothLanguages() {
         for language in ["en", "zh-Hans"] {
             let app = makeApp(language: language)

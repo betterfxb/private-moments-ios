@@ -25,6 +25,13 @@ def matrix(scope: str, smoke_profile: str = "compact-light", acceptance_suite: s
             appearance="dark", text_size="accessibility-extra-extra-extra-large",
             gallery_only="1", timeout_minutes=75),
     }
+    if acceptance_suite == "timeline-long-search":
+        accessibility_profiles = {p["profile"]: p for p in profiles if p["family"] == "compact"}
+        accessibility_profiles.update(supplements)
+        if smoke_profile not in {"compact-dark-accessibility", "ipad-dark-accessibility"}:
+            raise ValueError("Long search requires a maximum Dynamic Type profile.")
+        return {"include": [dict(accessibility_profiles[smoke_profile], suite=acceptance_suite,
+                                 test_timeout_minutes=35, timeout_minutes=60)]}
     if smoke_profile in supplements:
         if scope not in {"input", "rotation"}:
             raise ValueError("Supplemental iPad profiles require explicit input or rotation scope.")

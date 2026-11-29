@@ -137,10 +137,18 @@ class VerificationScopeTests(unittest.TestCase):
         self.assertEqual([line for line in result.stdout.splitlines() if line.startswith('-only-testing:')],
                          ['-only-testing:' + PREFIX + 'testHomeDateBackfillCanBeFoundInTimeline'])
 
+    def test_long_timeline_search_uses_its_accessibility_diagnostic(self):
+        method = PREFIX + 'testTimelineLongSearchWrapsAndFindsTheRecord'
+        result = self.script(PRIVATE_MOMENTS_UI_ACCEPTANCE_PART='timeline-long-search')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('-only-testing:' + method, result.stdout.splitlines())
+        self.assertIn('-skip-testing:' + method,
+                      self.script(PRIVATE_MOMENTS_UI_ACCEPTANCE_PART='core').stdout.splitlines())
+
     def test_acceptance_part_rejects_invalid_or_mixed_scopes(self):
         self.assertNotEqual(self.script(PRIVATE_MOMENTS_UI_ACCEPTANCE_PART='unknown').returncode, 0)
         for part in ['gallery', 'core', 'reading', 'journal-features', 'timeline-tags', 'review-calendar',
-                     'tag-entry', 'home-date-journey']:
+                     'tag-entry', 'home-date-journey', 'timeline-long-search']:
             for key in ['INPUT_ONLY', 'BACKUP_ONLY', 'PERFORMANCE_ONLY', 'WEEK_REVIEW_ONLY',
                         'ROTATION_ONLY', 'GALLERY_ONLY']:
                 with self.subTest(part=part, key=key):
