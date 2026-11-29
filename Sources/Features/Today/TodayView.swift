@@ -46,6 +46,15 @@ struct TodayView: View {
         }
     }
 
+    private var weekMenuDays: [WeekdayCount] {
+        var days = weekSummary
+        if let index = days.firstIndex(where: \.isToday), index > 0 {
+            let today = days.remove(at: index)
+            days.insert(today, at: 0)
+        }
+        return days
+    }
+
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
@@ -197,6 +206,7 @@ struct TodayView: View {
                         Text(selectedDate.map { $0.formatted(date: .abbreviated, time: .omitted) } ?? AppLocalization.string("Recent moments"))
                             .font(.system(.headline, design: .rounded).weight(.semibold))
                             .foregroundStyle(AppColors.text)
+                            .accessibilityIdentifier("today.dateFilterTitle")
                         Spacer(minLength: 0)
                         Text(AppLocalization.format("%lld saved", selectedDate == nil ? store.moments.count : visibleMoments.count))
                             .font(.system(.caption, design: .rounded))
@@ -326,17 +336,18 @@ struct TodayView: View {
     private var weekSelector: some View {
         if dynamicTypeSize.isAccessibilitySize {
             Menu {
-                ForEach(weekSummary) { day in
+                ForEach(weekMenuDays) { day in
+                    let isSelected = selectedDate.map { Calendar.current.isDate($0, inSameDayAs: day.date) } ?? false
                     Button { selectedDate = day.date } label: {
-                        if selectedDate.map({ Calendar.current.isDate($0, inSameDayAs: day.date) }) == true {
+                        if isSelected {
                             Label(day.menuTitle, systemImage: "checkmark")
                         } else {
                             Text(day.menuTitle)
                         }
                     }
-                    .accessibilityLabel(day.accessibilityDescription)
-                    .accessibilityAddTraits(selectedDate.map({ Calendar.current.isDate($0, inSameDayAs: day.date) }) == true ? .isSelected : [])
-                    .accessibilityIdentifier(Calendar.current.isDateInToday(day.date) ? "today.week.current" : "today.weekday")
+                    .accessibilityLabel(day.menuAccessibilityDescription)
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
+                    .accessibilityIdentifier(day.isToday ? "today.week.current" : "today.weekday")
                 }
             } label: {
                 HStack {
@@ -349,6 +360,7 @@ struct TodayView: View {
                 .frame(minHeight: 44)
                 .modifier(JournalPanel())
             }
+            .menuOrder(.fixed)
             .accessibilityIdentifier("today.weekMenu")
         } else {
             weekGrid
@@ -464,9 +476,14 @@ private struct WeekdayCount: Identifiable {
     let count: Int
 
     var id: Date { date }
+    var isToday: Bool { Calendar.current.isDateInToday(date) }
 
     var menuTitle: String {
-        date.formatted(.dateTime.weekday(.abbreviated).day())
+        isToday ? AppLocalization.string("Today") : date.formatted(.dateTime.weekday(.abbreviated).day())
+    }
+
+    var menuAccessibilityDescription: String {
+        isToday ? AppLocalization.format("%@, %@", menuTitle, accessibilityDescription) : accessibilityDescription
     }
 
     var accessibilityDescription: String {

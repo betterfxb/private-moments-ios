@@ -23,3 +23,5 @@
 ## 第 51 批 · 大字号周菜单直接选今天
 
 第 46 批的小屏最大辅助字号原图显示，周菜单首屏只能看到部分日期。当天为周六，用户需要滚动再选择。此次保留原生菜单、字阶和其他日期的时间顺序，把当前日放在首行并用已有的双语「今天」命名。无障碍名称继续提供完整日期和记录数。[原问题截图](evidence/batch-46/46133659866/compact-dark-accessibility/Week-menu-current-unavailable-en.png) · [系统菜单排序](https://developer.apple.com/documentation/swiftui/view/menuorder(_:))
+
+`ae6dee6` 保持应用源码原样。English 最大字号实测在打开菜单后，未直接显示以 `Today` 命名的可点条目，触发了本轮先行断言。[先行原生测试](https://github.com/betterfxb/private-moments-ios/actions/runs/46222052108)
