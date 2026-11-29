@@ -138,12 +138,13 @@ class VerificationScopeTests(unittest.TestCase):
                          ['-only-testing:' + PREFIX + 'testHomeDateBackfillCanBeFoundInTimeline'])
 
     def test_long_timeline_search_uses_its_accessibility_diagnostic(self):
-        method = PREFIX + 'testTimelineLongSearchWrapsAndFindsTheRecord'
         result = self.script(PRIVATE_MOMENTS_UI_ACCEPTANCE_PART='timeline-long-search')
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn('-only-testing:' + method, result.stdout.splitlines())
-        self.assertIn('-skip-testing:' + method,
-                      self.script(PRIVATE_MOMENTS_UI_ACCEPTANCE_PART='core').stdout.splitlines())
+        core = self.script(PRIVATE_MOMENTS_UI_ACCEPTANCE_PART='core')
+        for method in ['testTimelineLongSearchWrapsAndFindsTheRecord',
+                       'testExpandedTimelineSearchEditsClearsAndRetainsFilters']:
+            self.assertIn('-only-testing:' + PREFIX + method, result.stdout.splitlines())
+            self.assertIn('-skip-testing:' + PREFIX + method, core.stdout.splitlines())
 
     def test_acceptance_part_rejects_invalid_or_mixed_scopes(self):
         self.assertNotEqual(self.script(PRIVATE_MOMENTS_UI_ACCEPTANCE_PART='unknown').returncode, 0)

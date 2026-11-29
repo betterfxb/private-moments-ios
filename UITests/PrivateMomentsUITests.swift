@@ -3843,6 +3843,116 @@ final class PrivateMomentsUITests: XCTestCase {
         XCTAssertEqual(note.label, "previous-month-second-entry")
     }
 
+    func testExpandedTimelineSearchEditsClearsAndRetainsFilters() {
+        for (language, tag) in [("en", "Winter walks by the river and letters from home"),
+                                ("zh-Hans", "周末沿着河边散步去书店买一本诗集再回家一起喝茶")] {
+            let english = language == "en"
+            let app = makeApp(language: language)
+            let screenshot = "Timeline-\(language)-LongSearch"
+            app.launchArguments.append("-pm-ui-test-review-comparison-fixture")
+            app.launchEnvironment["PM_UI_TEST_REVIEW_LONG_TAG"] = tag
+            app.launch()
+            defer {
+                if !english { UIPasteboard.general.items = [] }
+                app.terminate()
+            }
+            selectTab("Timeline", "时间线", language: language, app: app)
+            let open = app.buttons["timeline.openExpandedSearch"]
+            let fullQuery = app.buttons["timeline.fullQuery"]
+            let count = app.staticTexts["timeline.resultCount"]
+            let field = app.descendants(matching: .any).matching(identifier: "timeline.expandedSearch.field").firstMatch
+            let apply = app.buttons["timeline.expandedSearch.apply"]
+            let clearDraft = app.buttons["timeline.expandedSearch.clear"]
+
+            func enter(_ text: String) {
+                if english {
+                    tap(field, in: app)
+                    field.typeText(text)
+                } else {
+                    UIPasteboard.general.string = text
+                    let paste = app.descendants(matching: .any).matching(identifier: "timeline.expandedSearch.paste").firstMatch
+                    let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                        paste.exists && paste.isHittable && paste.isEnabled
+                    }, object: nil)
+                    guard XCTWaiter.wait(for: [ready], timeout: 8) == .completed else {
+                        captureFailure("\(screenshot)-paste-unavailable", app)
+                        return XCTFail("The native paste action must accept the Chinese query.")
+                    }
+                    paste.tap()
+                }
+                let entered = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                    field.exists && field.value as? String == text
+                }, object: nil)
+                XCTAssertEqual(XCTWaiter.wait(for: [entered], timeout: 8), .completed)
+            }
+
+            func assertCount(_ expected: Int) {
+                let label = english ? (expected == 1 ? "1 moment" : "\(expected) moments") : "\(expected) 条记录"
+                let updated = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                    !apply.exists && count.exists && count.label == label
+                }, object: nil)
+                XCTAssertEqual(XCTWaiter.wait(for: [updated], timeout: 10), .completed)
+            }
+
+            tap(open, in: app)
+            XCTAssertTrue(field.waitForExistence(timeout: 8))
+            let shortHeight = field.frame.height
+            let wrongQuery = tag + "z"
+            enter(wrongQuery)
+            XCTAssertGreaterThan(field.frame.height, shortHeight + 18)
+            tap(apply, in: app)
+            assertCount(0)
+            XCTAssertEqual(fullQuery.value as? String, wrongQuery)
+            tap(fullQuery, in: app)
+            guard clearDraft.waitForExistence(timeout: 7) else {
+                captureFailure("\(screenshot)-clearing-unavailable", app)
+                return XCTFail("The expanded editor must offer a direct action to replace its query.")
+            }
+            XCTAssertEqual(field.value as? String, wrongQuery)
+            tap(clearDraft, in: app)
+            enter(tag)
+            capture("\(screenshot)-corrected", app, stableSurface: field)
+            tap(apply, in: app)
+            assertCount(1)
+            XCTAssertEqual(fullQuery.value as? String, tag)
+            revealFully(from: fullQuery, through: fullQuery, in: app)
+            capture("\(screenshot)-matched", app, stableSurface: fullQuery)
+
+            tap(app.buttons.matching(identifier: "moment.row").firstMatch, in: app)
+            let note = app.staticTexts["detail.note"]
+            reveal(note, in: app)
+            XCTAssertEqual(note.label, "previous-month-second-entry")
+            capture("\(screenshot)-detail", app, stableSurface: note)
+            goBack(app)
+            tap(fullQuery, in: app)
+            tap(clearDraft, in: app)
+            tap(app.buttons["timeline.expandedSearch.cancel"], in: app)
+            assertCount(1)
+            XCTAssertEqual(fullQuery.value as? String, tag, "Cancel must preserve the active query.")
+
+            tap(app.buttons["timeline.dateAndTag"], in: app)
+            tap(app.buttons["timeline.dateRange.enabled"], in: app)
+            tap(app.buttons["timeline.tagFilter"], in: app)
+            tap(app.buttons["timeline.tags.option.Connected"], in: app)
+            tap(app.buttons["timeline.tags.done"], in: app)
+            tap(app.buttons["timeline.dateAndTag.apply"], in: app)
+            assertCount(0)
+            tap(app.buttons["timeline.clearQuery"], in: app)
+            assertCount(1)
+            XCTAssertFalse(fullQuery.exists)
+            XCTAssertTrue(app.buttons["timeline.dateAndTag"].isSelected)
+            capture("\(screenshot)-cleared", app, stableSurface: count)
+            tap(app.buttons["timeline.dateAndTag"], in: app)
+            XCTAssertTrue(app.buttons["timeline.dateRange.start"].exists)
+            tap(app.buttons["timeline.tagFilter"], in: app)
+            XCTAssertTrue(app.buttons["timeline.tags.option.Connected"].isSelected)
+            tap(app.buttons["timeline.tags.done"], in: app)
+            tap(app.buttons["timeline.dateAndTag.apply"], in: app)
+            tap(app.buttons["timeline.clearFilters"], in: app)
+            assertCount(3)
+        }
+    }
+
     func testTimelineSearchLayoutInBothLanguages() {
         for language in ["en", "zh-Hans"] {
             let app = makeApp(language: language)

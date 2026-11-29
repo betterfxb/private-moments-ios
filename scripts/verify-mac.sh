@@ -122,6 +122,7 @@ fi
 UI_SUITE=PrivateMomentsUITests/PrivateMomentsUITests
 if [[ "$ACCEPTANCE_PART" != "timeline-long-search" ]]; then
     TEST_SCOPE_ARGUMENTS+=("-skip-testing:$UI_SUITE/testTimelineLongSearchWrapsAndFindsTheRecord")
+    TEST_SCOPE_ARGUMENTS+=("-skip-testing:$UI_SUITE/testExpandedTimelineSearchEditsClearsAndRetainsFilters")
 fi
 JOURNAL_METHODS=(
     testFavoriteCanBeFoundWithSearchAfterRelaunch
@@ -193,6 +194,7 @@ elif [[ "$ACCEPTANCE_PART" == "timeline-tags" ]]; then
     TEST_SCOPE_ARGUMENTS+=("-only-testing:$UI_SUITE/testTimelineDateAndTagFiltersCombineAndSurviveNavigation")
 elif [[ "$ACCEPTANCE_PART" == "timeline-long-search" ]]; then
     TEST_SCOPE_ARGUMENTS+=("-only-testing:$UI_SUITE/testTimelineLongSearchWrapsAndFindsTheRecord")
+    TEST_SCOPE_ARGUMENTS+=("-only-testing:$UI_SUITE/testExpandedTimelineSearchEditsClearsAndRetainsFilters")
 elif [[ "$ACCEPTANCE_PART" == "tag-entry" ]]; then
     TEST_SCOPE_ARGUMENTS+=(-only-testing:PrivateMomentsTests/MomentTagTests)
     TEST_SCOPE_ARGUMENTS+=("-only-testing:$UI_SUITE/testCalendarEntryReturnsToMonthTags")
