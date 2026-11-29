@@ -33,6 +33,7 @@ struct RecapView: View {
     @State private var showsTagEditor = false
     @State private var tagInput = ""
     @State private var tagMessage: String?
+    @State private var scrollViewportSize = CGSize.zero
     private let initialReflection: ReflectionSnapshot
     private let inheritedTags: [String]
     private enum InputField: Hashable { case note, minutes, seconds, tag }
@@ -159,12 +160,26 @@ struct RecapView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .onChange(of: focusedField) { _, _ in revealTagEditor(using: scroll) }
-            .onGeometryChange(for: CGSize.self) { $0.size } action: { _ in
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
+                scrollViewportSize = size
                 if focusedField == .note {
                     scroll.scrollTo(InputField.note, anchor: .top)
                 } else {
                     revealTagEditor(using: scroll)
                 }
+            }
+            .task(id: focusedField == .note ? scrollViewportSize : nil) {
+                guard focusedField == .note, dynamicTypeSize.isAccessibilitySize,
+                      UIDevice.current.userInterfaceIdiom == .pad else { return }
+                // The keyboard can restore its old scroll offset late in an iPad rotation.
+                // Reapply the anchor once the viewport settles without changing text focus.
+                do {
+                    try await Task.sleep(for: .milliseconds(350))
+                } catch {
+                    return
+                }
+                guard !Task.isCancelled, focusedField == .note else { return }
+                scroll.scrollTo(InputField.note, anchor: .top)
             }
         }
         .background((usesJournalPalette ? AppColors.homePaper : AppColors.background).ignoresSafeArea())
