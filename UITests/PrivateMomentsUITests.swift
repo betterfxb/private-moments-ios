@@ -1467,38 +1467,7 @@ final class PrivateMomentsUITests: XCTestCase {
             }
             capture("Today-\(language)", app)
             if weekMenu.exists {
-                revealFully(from: weekMenu, through: weekMenu, in: app)
-                waitForStableFrame(weekMenu, requireHittable: true, message: "The complete week menu trigger must settle before one tap.")
-                assertAboveBottomTabBar(weekMenu, message: "The week menu must be above the bottom tab bar.", app: app)
-                weekMenu.tap()
-                let currentDay = app.descendants(matching: .any).matching(identifier: "today.week.current").firstMatch
-                let menu = app.collectionViews.containing(.button, identifier: "today.weekday").firstMatch
-                let opened = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-                    currentDay.exists || menu.exists
-                }, object: nil)
-                guard XCTWaiter.wait(for: [opened], timeout: 8) == .completed else {
-                    captureFailure("Week-menu-not-open-\(language)", app)
-                    return XCTFail("One tap must open the native week menu.")
-                }
-                if menu.exists {
-                    // UIKit only creates the later rows after scrolling at larger text sizes.
-                    let start = menu.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62))
-                    let end = menu.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.30))
-                    for _ in 0..<3 where !currentDay.isHittable {
-                        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
-                    }
-                } else if !currentDay.isHittable {
-                    reveal(currentDay, in: app)
-                }
-                guard currentDay.exists && currentDay.isHittable else {
-                    captureFailure("Week-menu-current-unavailable-\(language)", app)
-                    return XCTFail("The open week menu must make its current-day action reachable.")
-                }
-                waitForStableFrame(currentDay, requireHittable: true, message: "Today's native week menu action must settle.")
-                capture("Week-menu-\(language)", app, stableSurface: currentDay)
-                currentDay.tap()
-                XCTAssertTrue(app.buttons["today.clearDateFilter"].exists)
-                tap(app.buttons["today.clearDateFilter"], in: app)
+                verifyWeekMenu(weekMenu, language: language, in: app)
             }
             tap(app.buttons["today.addRecord"], in: app)
             let quickSave = app.buttons["recap.saveToolbar"]
@@ -1643,6 +1612,42 @@ final class PrivateMomentsUITests: XCTestCase {
             captureSystem("Lock-recovery-\(language)", app)
             app.terminate()
         }
+    }
+
+    private func verifyWeekMenu(_ menu: XCUIElement, language: String, in app: XCUIApplication) {
+        func openMenu() {
+            revealFully(from: menu, through: menu, in: app)
+            waitForStableFrame(menu, requireHittable: true, message: "The entire week menu trigger must be ready for one tap.")
+            assertAboveBottomTabBar(menu, message: "The week menu must be above the bottom tab bar.", app: app)
+            menu.tap()
+        }
+
+        openMenu()
+        let currentDay = app.descendants(matching: .any).matching(identifier: "today.week.current").firstMatch
+        let today = language == "en" ? "Today" : "今天"
+        guard currentDay.waitForExistence(timeout: 8), currentDay.isHittable, currentDay.label.hasPrefix(today) else {
+            captureFailure("Week-menu-today-missing-\(language)", app)
+            return XCTFail("Opening the menu must show the localized Today action without scrolling.")
+        }
+        let otherDay = app.buttons.matching(identifier: "today.weekday").firstMatch
+        XCTAssertTrue(otherDay.waitForExistence(timeout: 8) && otherDay.isHittable)
+        XCTAssertLessThan(currentDay.frame.minY, otherDay.frame.minY)
+        capture("Week-menu-\(language)", app, stableSurface: currentDay)
+        currentDay.tap()
+
+        let clear = app.buttons["today.clearDateFilter"]
+        let title = app.staticTexts["today.dateFilterTitle"]
+        XCTAssertTrue(clear.waitForExistence(timeout: 8))
+        XCTAssertTrue(title.exists)
+        let todayTitle = title.label
+        openMenu()
+        XCTAssertTrue(otherDay.waitForExistence(timeout: 8) && otherDay.isHittable)
+        otherDay.tap()
+        XCTAssertTrue(clear.waitForExistence(timeout: 8))
+        XCTAssertNotEqual(title.label, todayTitle)
+        tap(clear, in: app)
+        XCTAssertFalse(clear.exists)
+        XCTAssertEqual(title.label, language == "en" ? "Recent moments" : "最近记录")
     }
 
     func testIPadRotationContinuity() throws {

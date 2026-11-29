@@ -17,3 +17,9 @@
 本地接线测试先在两个新增场景上按预期失败，补齐 Bash 和工作流分派后通过。在 `9546e5e` 的首轮四个原生作业中，标准与最大辅助字号都确认全屏窗口实际经过 1032 × 1376 → 1376 × 1032 → 1032 × 1376 点，也在单独作业中确认窗口实际经过 630 → 513 → 768 点。[标准旋转](https://github.com/betterfxb/private-moments-ios/actions/runs/46218230792) · [最大字号旋转](https://github.com/betterfxb/private-moments-ios/actions/runs/46218230460) · [标准缩放](https://github.com/betterfxb/private-moments-ios/actions/runs/46218230464) · [最大字号缩放](https://github.com/betterfxb/private-moments-ios/actions/runs/46218229841)
 
 同一源码第二轮有一台最大字号模拟器在首次录入前未旋转窗口，两种横向设备读数均未改变 1032 × 1376 点窗口。为排除镜像预装模拟器的状态差异，这两个分项改用 `simctl create` 创建同型号、同运行时的新设备，然后配置外观和字号。是否有图像状态影响仍需由重复作业观察。[未通过作业](https://github.com/betterfxb/private-moments-ios/actions/runs/46219325496) · [Apple 命令行工具](https://developer.apple.com/documentation/xcode/xcode-command-line-tool-reference)
+
+`4ebf5a6` 新建设备后四项原生作业均通过。两种字号均再次完成全屏旋转，并在对应窄窗作业分别实测 520 与 513 点，再扩大到 768 点。每个作业从独立设备启动，读取真实软件键盘输入和已保存详情。故障的可观察边界已确认在键盘打开前，镜像预装状态是否为根因仍待确认。[标准旋转](https://github.com/betterfxb/private-moments-ios/actions/runs/46220695852) · [最大字号旋转](https://github.com/betterfxb/private-moments-ios/actions/runs/46220695441) · [标准缩放](https://github.com/betterfxb/private-moments-ios/actions/runs/46220695674) · [最大字号缩放](https://github.com/betterfxb/private-moments-ios/actions/runs/46220765096)
+
+## 第 51 批 · 大字号周菜单直接选今天
+
+第 46 批的小屏最大辅助字号原图显示，周菜单首屏只能看到部分日期。当天为周六，用户需要滚动再选择。此次保留原生菜单、字阶和其他日期的时间顺序，把当前日放在首行并用已有的双语「今天」命名。无障碍名称继续提供完整日期和记录数。[原问题截图](evidence/batch-46/46133659866/compact-dark-accessibility/Week-menu-current-unavailable-en.png) · [系统菜单排序](https://developer.apple.com/documentation/swiftui/view/menuorder(_:))
