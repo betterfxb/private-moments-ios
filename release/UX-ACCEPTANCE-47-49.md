@@ -31,3 +31,22 @@
 `2bc7b0c` 标准字号通过。横屏后的备注框位于 `y = 285.5–381.5`，工具栏计数从 `y = 505` 开始。截图中可看到两行备注、当前光标和保存动作。窗口拖动实际经过 630、513、761 点。最大辅助字号作业的设备报告已横向，应用窗口仍保持竖向，未执行新的遮挡断言。后续先在系统全屏状态旋转，再启用系统窗口模式做拖动，避免把两个系统行为绑定到同一前置设置。[标准字号作业](https://github.com/betterfxb/private-moments-ios/actions/runs/46211961746) · [修正后原图](evidence/batch-48/46211961746/ipad-light/Pad-journal-live-note-landscape.png) · [最大辅助字号旋转失败作业](https://github.com/betterfxb/private-moments-ios/actions/runs/46211961749)
 
 将旋转和窗口模式分开后，标准字号在相同应用源码通过，缩放实测 630 → 513 → 768 点。最大辅助字号再次在实际应用界面旋转之前停止，两个横屏方向都未改变窗口几何。接下来增加键盘开启前的实际往返，以区分系统环境能否旋转该窗口与键盘开启后的表现。两种字号的跨设备回归可以独立验证同一应用源码。[标准字号复验](https://github.com/betterfxb/private-moments-ios/actions/runs/46213237254) · [最大辅助字号结果](https://github.com/betterfxb/private-moments-ios/actions/runs/46213236801)
+
+`1e4bbea` 的最大辅助字号作业通过。在全屏编辑器中先验证系统窗口能往返旋转，再保持键盘开启，验证备注转横屏、标签转回竖屏，并分别直接按软件键继续原字段输入。最大字号横屏时备注框位于 `y = 134.5–338.5`，键盘工具栏计数从 `y = 502.5` 开始。缩放实测 630 → 513 → 768 点。缩窄时保留自定义标签编辑，扩大时保留多行备注及插入位置，保存后在时间线详情逐项读回。前几轮失败现场中 SpringBoard 和应用均为竖向，保留为模拟器旋转限制的证据，具体触发原因待定。[最大辅助字号通过](https://github.com/betterfxb/private-moments-ios/actions/runs/46214330349) · [横屏备注原图](evidence/batch-48/46214330349/ipad-dark-accessibility/Pad-journal-live-note-landscape.png) · [513 点标签原图](evidence/batch-48/46214330349/ipad-dark-accessibility/Pad-journal-live-tag-narrow.png) · [768 点备注原图](evidence/batch-48/46214330349/ipad-dark-accessibility/Pad-journal-live-note-expanded.png) · [旋转未发生时的系统原图](evidence/batch-48/46213236801/ipad-dark-accessibility/Rotation-system-after-unavailable-journal-active-note-en.png)
+
+## 第 49 批 · 无签名集成回归
+
+第 48 批两个成功配置和集成回归使用相同的应用代码、资源和 Xcode 工程。云端现代作业通过 `bash scripts/verify-mac.sh` 运行选定的构建和 XCTest。测试分别使用独立的合成日记库。
+
+| 范围 | 验收结果 | 原生证据 |
+| --- | --- | --- |
+| iPhone SE（第 3 代）浅色标准字号和深色最大辅助字号 | 两套各通过 4 项标签单测及 3 个原生 UI 用例。覆盖简体中文和英语、月历补记、标签超限修正、快记补标签和保存读回。 | [标准](https://github.com/betterfxb/private-moments-ios/actions/runs/46214333299) · [最大辅助字号](https://github.com/betterfxb/private-moments-ios/actions/runs/46214332666) · [标准字号中文原图](evidence/batch-49/46214333299/compact-light-tag-entry/Month-calendar-journey-zh-Hans-note-keyboard.png) · [最大字号中文原图](evidence/batch-49/46214332666/compact-dark-accessibility-tag-entry/Month-calendar-journey-zh-Hans-note-keyboard.png) |
+| 核心 | 73 项单测、7 项原生 UI 和两次无签名构建通过。Release 排除测试钩子。 | [作业](https://github.com/betterfxb/private-moments-ios/actions/runs/46214332698) · [XCTest 收据](evidence/batch-49/46214332698/compact-light-core/xctest.json) |
+| iPad 最大辅助字号独立竖屏窄窗 | 原生用例通过。630 → 513 → 768 点。完成长标签录入、备注、保存、时间线筛选、月历补记和标签找回。 | [作业](https://github.com/betterfxb/private-moments-ios/actions/runs/46214500927) · [窄窗备注原图](evidence/batch-49/46214500927/ipad-dark-accessibility/Pad-journal-09-note-keyboard.png) · [月历标签原图](evidence/batch-49/46214500927/ipad-dark-accessibility/Pad-journal-10-narrow-month-tag.png) |
+| iPhone 15，实际 iOS 17.5 模拟器 | `bash scripts/verify-ios17.sh` 通过 6 项单测和 6 项原生 UI。无签名 Release 验证最低部署版本 17.0 及测试钩子排除。 | [作业](https://github.com/betterfxb/private-moments-ios/actions/runs/46214333804) · [XCTest 收据](evidence/batch-49/46214333804/ios17/xctest.json) · [旧系统中文备注原图](evidence/batch-49/46214333804/ios17/Month-calendar-journey-zh-Hans-note-keyboard.png) |
+
+### 本地检查与待确认
+
+- `python -X utf8 -m unittest discover -s tools` 的 60 项 Windows 工具测试通过。`bash -n` 检查 `scripts/verify-mac.sh` 和 `scripts/verify-ios17.sh`，`git diff --check` 通过。
+- `node tools/audit-localization.mjs`、`node tools/audit-xcode-project.mjs` 和 `node tools/audit-release-materials.mjs` 通过，核对 311 个本地化键和 113 个 Xcode 工程对象。发布审计仍记录占位 Bundle ID、发布者和审核资料的待确认字段。
+- 核对 44 张原生 PNG 的尺寸和 SHA-256、18 个证据文件链接及 8 份通过的 XCTest 收据。真机旋转时的实际拼音候选、外接键盘、VoiceOver 及签名安装保留在[设备与产品待确认清单](DEVICE-AND-RECOVERY-DECISIONS.md)。
