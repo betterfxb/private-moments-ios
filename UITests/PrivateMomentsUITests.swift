@@ -3940,10 +3940,14 @@ final class PrivateMomentsUITests: XCTestCase {
             tap(app.buttons["timeline.clearQuery"], in: app)
             assertCount(1)
             XCTAssertFalse(fullQuery.exists)
-            XCTAssertTrue(app.buttons["timeline.dateAndTag"].isSelected)
+            let retainedSummary = app.staticTexts["timeline.dateAndTag.summary"]
+            XCTAssertTrue(retainedSummary.waitForExistence(timeout: 8))
+            XCTAssertEqual(retainedSummary.label.components(separatedBy: " · ").count, 2)
             capture("\(screenshot)-cleared", app, stableSurface: count)
             tap(app.buttons["timeline.dateAndTag"], in: app)
-            XCTAssertTrue(app.buttons["timeline.dateRange.start"].exists)
+            let dateToggle = app.buttons["timeline.dateRange.enabled"]
+            XCTAssertTrue(dateToggle.waitForExistence(timeout: 8))
+            XCTAssertEqual(dateToggle.label, english ? "Remove date range" : "移除日期范围")
             tap(app.buttons["timeline.tagFilter"], in: app)
             XCTAssertTrue(app.buttons["timeline.tags.option.Connected"].isSelected)
             tap(app.buttons["timeline.tags.done"], in: app)
