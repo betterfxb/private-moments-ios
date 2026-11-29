@@ -33,3 +33,14 @@
 以 `e6da961` 作为应用终稿，使用第 51 批通过的双语图库及新启动的 iPad 验证和核心原生作业。每个用例使用独立的模拟器或合成记录库。
 
 同一应用源码的集成作业再次观测到，新建的最大字号模拟器在键盘开启前也可能保持竖向。对这一场景增加一次恢复。XCTest 只有在预检阶段、设备已报告横向、应用在前台且整块显示与应用窗口都仍为竖向时才记录恢复标记。CI 留存首轮日志与 `.xcresult`，在同型号和运行时的新设备上重跑完整用例一次。焦点、输入、位置和保存断言均直接报告失败。第二次失败保留失败状态。Windows 的 Shell 行为测试覆盖首次通过、业务失败、一次恢复以及第二次失败。[终稿预检异常](https://github.com/betterfxb/private-moments-ios/actions/runs/46225517380)
+
+| 范围 | 结果 | 证据 |
+| --- | --- | --- |
+| 标准字号全屏旋转 | 通过。1032 × 1376 → 1376 × 1032 → 1032 × 1376 点，键盘直接续写与保存回读通过。 | [作业](https://github.com/betterfxb/private-moments-ios/actions/runs/46226730341) |
+| 最大辅助字号全屏旋转 | 首台实际显示未转，自动换机一次。第二台完成真实往返、按键续写和详情回读。首个失败及新设备的完成结果均可追溯。 | [作业](https://github.com/betterfxb/private-moments-ios/actions/runs/46226730445) · [首次失败日志与 XCResult](https://github.com/betterfxb/private-moments-ios/actions/runs/46226730445/artifacts/15297500176) · [恢复后横屏原图](evidence/batch-52/46226730445/ipad-dark-accessibility/Pad-journal-live-note-landscape.png) |
+| 两种字号的系统应用窗口缩放 | 通过。窗口从 630 点缩至 513 点，标准扩大到 768 点，最大字号扩大到 761 点。窄窗备注框可见，标签和备注各自从原插入位置连续输入并保存。 | [标准](https://github.com/betterfxb/private-moments-ios/actions/runs/46226730285) · [最大字号](https://github.com/betterfxb/private-moments-ios/actions/runs/46226730354) · [513 点标签原图](evidence/batch-52/46226730354/ipad-dark-accessibility/Pad-journal-live-tag-narrow.png) |
+| 小屏 iPhone 同应用源码 | 最大辅助字号通过完整双语 UI 图库。核心通过 73 项单测、7 个原生 UI、无签名 Debug／Release，Release 排除测试钩子。 | [双语图库](https://github.com/betterfxb/private-moments-ios/actions/runs/46223157091) · [核心](https://github.com/betterfxb/private-moments-ios/actions/runs/46225514454) · [核心收据](evidence/batch-52/46225514454/compact-light-core/xctest.json) |
+
+本地 `python -X utf8 -m unittest discover -s tools` 的 64 项工具测试通过，`bash -n` 核对三个验证脚本，`git diff --check` 通过。项目的本地化、Xcode 工程和发布材料审计通过。发布身份与真机相关事项见[待确认清单](DEVICE-AND-RECOVERY-DECISIONS.md)。本次原生结果来自 iPadOS／iOS 26.2 模拟器，项目记忆保留第 49 批实际 iOS 17.5 结果。
+
+归档并核对 29 张原生 PNG 的尺寸与 SHA-256、12 份截图收据、10 条证据文件链接和 6 份最终 XCTest 收据。最大辅助字号旋转收据包含首轮失败和第二轮通过。
