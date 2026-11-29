@@ -19,3 +19,5 @@
 第二轮 `dee3055` 已在备注转横屏、标签转竖屏后分别用软件键盘继续输入。标签的窗口从 630 缩到 513 点，系统键盘点按也送到了原字段，但因拖动前重新点开字段时光标停在开头，测试对「总在末尾」的假设失败。现在在拖动前记录实际插入位置，拖动后必须从标记处接着输入，并完整保留原文。[第二轮作业](https://github.com/betterfxb/private-moments-ios/actions/runs/46151804132) · [窄窗原图](evidence/batch-47/46151804132/ipad-dark-accessibility/Pad-journal-live-tag-narrow-key-did-not-reach-field.png)
 
 第三轮 `21f4714` 的设备方向已报告横屏，应用窗口仍为 1032 × 1376 点，未进入旋转后的输入验证。仅在设备方向已变且窗口未跟随的情况下允许重新发送一次系统旋转事件。验收仍需要窗口实际旋转，操作期间测试不会点回字段。[第三轮作业](https://github.com/betterfxb/private-moments-ios/actions/runs/46202656989)
+
+`1bb918b` 的首台模拟器在 Xcode 启动应用时超时。新模拟器中，标准和最大辅助字号均完成键盘开启时的两次旋转，以及 630 → 513 → 768 点的窗口拖动，并在原插入位置继续输入。两次都保存并进入了时间线详情，最终断言错把详情中合并显示的多枚标签当成单独的文本控件。末尾按详情实际呈现逐项核对完整标签和备注原文。[启动超时](https://github.com/betterfxb/private-moments-ios/actions/runs/46203672192) · [标准字号](https://github.com/betterfxb/private-moments-ios/actions/runs/46204873342) · [最大辅助字号](https://github.com/betterfxb/private-moments-ios/actions/runs/46204876805)

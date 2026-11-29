@@ -1932,11 +1932,14 @@ final class PrivateMomentsUITests: XCTestCase {
         selectTab("Timeline", "时间线", language: "en", app: app)
         XCTAssertEqual(app.staticTexts["timeline.resultCount"].label, "1 moment")
         tap(app.buttons.matching(identifier: "moment.row").firstMatch, in: app)
-        XCTAssertTrue(app.staticTexts[savedTag].waitForExistence(timeout: 10))
         let savedNote = app.staticTexts["detail.note"]
         reveal(savedNote, in: app)
         XCTAssertEqual(savedNote.label, finalNote)
         capture("Pad-journal-live-saved-record", app, stableSurface: savedNote)
+        let savedTags = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", savedTag)).firstMatch
+        reveal(savedTags, in: app)
+        XCTAssertTrue(savedTags.label.components(separatedBy: " · ").contains(savedTag))
+        capture("Pad-journal-live-saved-tags", app, stableSurface: savedTags)
     }
 
     private func markCurrentInsertionPoint(in field: XCUIElement, preserving previous: String) throws -> String {
