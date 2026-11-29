@@ -4,6 +4,8 @@ import UIKit
 final class PrivateMomentsUITests: XCTestCase {
     private var importRecoveryCount = 0
     private let rotationNote = "Rotation draft\nKeep every line"
+    private let liveJournalNote = "A quiet first line\nThe second line stays"
+    private let liveJournalTag = "A quiet walk with tea and a notebook"
     private enum BackupSelectionResult {
         case delivered
         case pendingDelivery
@@ -1861,8 +1863,39 @@ final class PrivateMomentsUITests: XCTestCase {
         let app = makeApp()
         app.launch()
         rotateInterface(.portrait, stage: "journal-keyboard-start", language: "en", app: app)
-        let wide = app.windows.firstMatch.frame
-        XCTAssertGreaterThanOrEqual(wide.width, 700)
+        let rotated = verifyLiveJournalRotation(in: app)
+        app.buttons["recap.dismissKeyboard"].tap()
+        guard enableIPadWindowedApps(scrollSidebar: true) else { return }
+        app.activate()
+        try verifyLiveJournalResize(in: app, expected: rotated)
+    }
+
+    func testIPadJournalKeyboardRotation() {
+        XCUIDevice.shared.orientation = .portrait
+        let app = makeApp()
+        app.launch()
+        rotateInterface(.portrait, stage: "journal-keyboard-start", language: "en", app: app)
+        let rotated = verifyLiveJournalRotation(in: app)
+        commitLiveJournalTag(rotated.tag, in: app)
+        focusLiveJournalField(app.textViews["recap.note"], expecting: rotated.note, in: app)
+        saveAndCheckLiveJournal(note: rotated.note, tag: rotated.tag, in: app)
+    }
+
+    func testIPadJournalKeyboardResize() throws {
+        XCUIDevice.shared.orientation = .portrait
+        guard enableIPadWindowedApps(scrollSidebar: true) else { return }
+        let app = makeApp()
+        app.launch()
+        tap(app.buttons["today.addRecord"], in: app)
+        typeLiveJournalText(liveJournalNote, in: app.textViews["recap.note"], app: app)
+        app.buttons["recap.dismissKeyboard"].tap()
+        tap(app.buttons["recap.customTags"], in: app)
+        typeLiveJournalText(liveJournalTag, in: tagEditorField(in: app), app: app)
+        app.buttons["recap.dismissKeyboard"].tap()
+        try verifyLiveJournalResize(in: app, expected: (note: liveJournalNote, tag: liveJournalTag))
+    }
+
+    private func verifyLiveJournalRotation(in app: XCUIApplication) -> (note: String, tag: String) {
         tap(app.buttons["today.addRecord"], in: app)
         if app.buttons["recap.date.open"].exists {
             // Confirm the simulator will rotate this window before testing keyboard-held rotation.
@@ -1872,64 +1905,57 @@ final class PrivateMomentsUITests: XCTestCase {
                             retryUnappliedRotation: true)
         }
 
-        let keyboard = app.keyboards.firstMatch
         let note = app.textViews["recap.note"]
         let noteCount = app.staticTexts["recap.noteCount"]
         let tagCount = app.staticTexts["recap.tagCount"]
-        let draftNote = "A quiet first line\nThe second line stays"
-        tap(note, in: app)
-        XCTAssertTrue(keyboard.waitForExistence(timeout: 10) && keyboard.isHittable)
-        note.typeText(draftNote)
-        XCTAssertEqual(note.value as? String, draftNote)
+        typeLiveJournalText(liveJournalNote, in: note, app: app)
         captureSystem("Pad-journal-live-note-before-rotation", app)
         rotateInterface(.landscapeLeft, stage: "journal-active-note", language: "en", app: app,
                         retryUnappliedRotation: true)
         assertNoteEditorAboveKeyboard(note, counter: noteCount, stage: "landscape", in: app)
         let rotatedNote = assertLiveKeyboardInput(in: app, field: note, counter: noteCount, otherCounter: tagCount,
-                                                  previous: draftNote, key: "x", screenshot: "Pad-journal-live-note-landscape")
+                                                  previous: liveJournalNote, key: "x", screenshot: "Pad-journal-live-note-landscape")
         app.buttons["recap.dismissKeyboard"].tap()
 
         tap(app.buttons["recap.customTags"], in: app)
         let tag = tagEditorField(in: app)
-        let draftTag = "A quiet walk with tea and a notebook"
-        tap(tag, in: app)
-        XCTAssertTrue(keyboard.waitForExistence(timeout: 10) && keyboard.isHittable)
-        tag.typeText(draftTag)
-        XCTAssertEqual(tag.value as? String, draftTag)
+        typeLiveJournalText(liveJournalTag, in: tag, app: app)
         captureSystem("Pad-journal-live-tag-before-rotation", app)
         rotateInterface(.portrait, stage: "journal-active-tag", language: "en", app: app,
                         retryUnappliedRotation: true)
         let rotatedTag = assertLiveKeyboardInput(in: app, field: tag, counter: tagCount, otherCounter: noteCount,
-                                                 previous: draftTag, key: "x", screenshot: "Pad-journal-live-tag-portrait")
-        app.buttons["recap.dismissKeyboard"].tap()
+                                                 previous: liveJournalTag, key: "x", screenshot: "Pad-journal-live-tag-portrait")
+        return (rotatedNote, rotatedTag)
+    }
 
-        // Rotate the full-screen app before entering Windowed Apps for the drag checks.
-        guard enableIPadWindowedApps(scrollSidebar: true) else { return }
-        app.activate()
-        waitForStableFrame(app.windows.firstMatch, message: "The journal window must settle after enabling Windowed Apps.")
+    private func verifyLiveJournalResize(in app: XCUIApplication, expected: (note: String, tag: String)) throws {
+        let window = app.windows.firstMatch
+        waitForStableFrame(window, message: "The journal window must settle before the first system drag.")
+        let wide = window.frame
+        XCTAssertGreaterThanOrEqual(wide.width, 700)
+        XCTAssertGreaterThan(wide.height, wide.width)
         let entry = try resizeIPadWindow(app, targetWidth: wide.width * 0.61, name: "journal-live-entry",
                                          targetHeight: wide.height * 0.66)
         XCTAssertLessThanOrEqual(entry.width, wide.width * 0.68)
 
-        tap(tag, in: app)
-        XCTAssertEqual(tag.value as? String, rotatedTag)
-        XCTAssertTrue(keyboard.waitForExistence(timeout: 10) && keyboard.isHittable)
-        let tagBeforeDrag = try markCurrentInsertionPoint(in: tag, preserving: rotatedTag)
+        let keyboard = app.keyboards.firstMatch
+        let tag = tagEditorField(in: app)
+        let note = app.textViews["recap.note"]
+        let noteCount = app.staticTexts["recap.noteCount"]
+        let tagCount = app.staticTexts["recap.tagCount"]
+        focusLiveJournalField(tag, expecting: expected.tag, in: app)
+        let tagBeforeDrag = try markCurrentInsertionPoint(in: tag, preserving: expected.tag)
         let narrow = try resizeIPadWindow(app, targetWidth: wide.width * 0.49, name: "journal-live-tag",
                                           keyboard: keyboard)
         XCTAssertLessThanOrEqual(narrow.width, wide.width * 0.58)
         let savedTag = assertLiveKeyboardInput(in: app, field: tag, counter: tagCount, otherCounter: noteCount,
                                                previous: tagBeforeDrag, key: "y", afterMarkedInsertionPoint: true,
                                                screenshot: "Pad-journal-live-tag-narrow")
-        let addTag = app.buttons["recap.addTagKeyboard"].firstMatch
-        XCTAssertTrue(addTag.isHittable)
-        addTag.tap()
-        XCTAssertTrue(app.buttons["recap.tag.\(savedTag)"].isSelected)
+        commitLiveJournalTag(savedTag, in: app)
 
-        tap(note, in: app)
-        XCTAssertEqual(note.value as? String, rotatedNote)
-        XCTAssertTrue(keyboard.waitForExistence(timeout: 10) && keyboard.isHittable)
-        let noteBeforeDrag = try markCurrentInsertionPoint(in: note, preserving: rotatedNote)
+        focusLiveJournalField(note, expecting: expected.note, in: app)
+        assertNoteEditorAboveKeyboard(note, counter: noteCount, stage: "narrow", in: app)
+        let noteBeforeDrag = try markCurrentInsertionPoint(in: note, preserving: expected.note)
         let expanded = try resizeIPadWindow(app, targetWidth: wide.width * 0.75, name: "journal-live-note",
                                             keyboard: keyboard)
         XCTAssertGreaterThanOrEqual(expanded.width - narrow.width, 48)
@@ -1937,9 +1963,35 @@ final class PrivateMomentsUITests: XCTestCase {
         let finalNote = assertLiveKeyboardInput(in: app, field: note, counter: noteCount, otherCounter: tagCount,
                                                 previous: noteBeforeDrag, key: "y", afterMarkedInsertionPoint: true,
                                                 screenshot: "Pad-journal-live-note-expanded")
+        saveAndCheckLiveJournal(note: finalNote, tag: savedTag, in: app)
+    }
+
+    private func typeLiveJournalText(_ text: String, in field: XCUIElement, app: XCUIApplication) {
+        tap(field, in: app)
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 10) && keyboard.isHittable)
+        field.typeText(text)
+        XCTAssertEqual(field.value as? String, text)
+    }
+
+    private func focusLiveJournalField(_ field: XCUIElement, expecting text: String, in app: XCUIApplication) {
+        tap(field, in: app)
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 10) && keyboard.isHittable)
+        XCTAssertEqual(field.value as? String, text)
+    }
+
+    private func commitLiveJournalTag(_ tag: String, in app: XCUIApplication) {
+        let addTag = app.buttons["recap.addTagKeyboard"].firstMatch
+        XCTAssertTrue(addTag.isHittable)
+        addTag.tap()
+        XCTAssertTrue(app.buttons["recap.tag.\(tag)"].isSelected)
+    }
+
+    private func saveAndCheckLiveJournal(note: String, tag: String, in app: XCUIApplication) {
         let save = app.buttons["recap.saveToolbar"]
-        XCTAssertTrue(save.isEnabled && save.isHittable && expanded.contains(save.frame))
-        XCTAssertFalse(save.frame.intersects(keyboard.frame))
+        XCTAssertTrue(save.isEnabled && save.isHittable && app.windows.firstMatch.frame.contains(save.frame))
+        XCTAssertFalse(save.frame.intersects(app.keyboards.firstMatch.frame))
         save.tap()
 
         selectTab("Timeline", "时间线", language: "en", app: app)
@@ -1947,11 +1999,11 @@ final class PrivateMomentsUITests: XCTestCase {
         tap(app.buttons.matching(identifier: "moment.row").firstMatch, in: app)
         let savedNote = app.staticTexts["detail.note"]
         reveal(savedNote, in: app)
-        XCTAssertEqual(savedNote.label, finalNote)
+        XCTAssertEqual(savedNote.label, note)
         capture("Pad-journal-live-saved-record", app, stableSurface: savedNote)
-        let savedTags = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", savedTag)).firstMatch
+        let savedTags = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", tag)).firstMatch
         reveal(savedTags, in: app)
-        XCTAssertTrue(savedTags.label.components(separatedBy: " · ").contains(savedTag))
+        XCTAssertTrue(savedTags.label.components(separatedBy: " · ").contains(tag))
         capture("Pad-journal-live-saved-tags", app, stableSurface: savedTags)
     }
 

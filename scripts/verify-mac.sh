@@ -78,8 +78,8 @@ esac
 [[ "$IPAD_TESTS" == "0" || "$IPAD_TESTS" == "1" ]] || fail "iPad test selection must be 0 or 1."
 [[ "$ROTATION_ONLY" != "1" || ( "$IPAD_TESTS" == "1" && "$BACKUP_ONLY" == "0" && "$INPUT_ONLY" == "0" ) ]] || fail "Rotation smoke requires iPad and excludes input/backup smoke."
 case "$ROTATION_START" in
-    reference|cold-en|cold-zh-Hans|window-resize|window-resize-keyboard|journal-journey|journal-tag-window|journal-keyboard-continuity) ;;
-    *) fail "Rotation start must be reference, cold-en, cold-zh-Hans, window-resize, window-resize-keyboard, journal-journey, journal-tag-window or journal-keyboard-continuity." ;;
+    reference|cold-en|cold-zh-Hans|window-resize|window-resize-keyboard|journal-journey|journal-tag-window|journal-keyboard-continuity|journal-keyboard-rotation|journal-keyboard-resize) ;;
+    *) fail "Rotation start must be a supported iPad scenario, got '$ROTATION_START'." ;;
 esac
 [[ "$ROTATION_START" == "reference" || "$ROTATION_ONLY" == "1" ]] || fail "Cold rotation and window resizing require explicit iPad diagnostics."
 if [[ "$ROTATION_START" != "window-resize" ]]; then
@@ -96,6 +96,12 @@ if [[ "$ROTATION_START" != "journal-tag-window" ]]; then
 fi
 if [[ "$ROTATION_START" != "journal-keyboard-continuity" ]]; then
     TEST_SCOPE_ARGUMENTS+=(-skip-testing:PrivateMomentsUITests/PrivateMomentsUITests/testIPadJournalKeyboardContinuity)
+fi
+if [[ "$ROTATION_START" != "journal-keyboard-rotation" ]]; then
+    TEST_SCOPE_ARGUMENTS+=(-skip-testing:PrivateMomentsUITests/PrivateMomentsUITests/testIPadJournalKeyboardRotation)
+fi
+if [[ "$ROTATION_START" != "journal-keyboard-resize" ]]; then
+    TEST_SCOPE_ARGUMENTS+=(-skip-testing:PrivateMomentsUITests/PrivateMomentsUITests/testIPadJournalKeyboardResize)
 fi
 if [[ "$ROTATION_START" != "cold-en" ]]; then
     TEST_SCOPE_ARGUMENTS+=(-skip-testing:PrivateMomentsUITests/PrivateMomentsUITests/testIPadColdEnglishRotationContinuity)
@@ -141,6 +147,8 @@ if [[ "$ROTATION_ONLY" == "1" ]]; then
         journal-journey) ROTATION_METHOD=testIPadQuickJournalWindowContinuity ;;
         journal-tag-window) ROTATION_METHOD=testIPadJournalTagEditorInPortraitWindow ;;
         journal-keyboard-continuity) ROTATION_METHOD=testIPadJournalKeyboardContinuity ;;
+        journal-keyboard-rotation) ROTATION_METHOD=testIPadJournalKeyboardRotation ;;
+        journal-keyboard-resize) ROTATION_METHOD=testIPadJournalKeyboardResize ;;
         reference) ROTATION_METHOD=testIPadRotationContinuity ;;
     esac
     printf 'Rotation start: %s; selected method: %s\n' "$ROTATION_START" "$ROTATION_METHOD"
