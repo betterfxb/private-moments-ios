@@ -1,0 +1,24 @@
+{
+  "run": 46261583821,
+  "job": 141342423454,
+  "profile": "ipad-dark-accessibility-timeline-long-search",
+  "source": "596d82ce5536f9650aca5313ec4d730ce0ca0acb",
+  "testSucceeded": false,
+  "buildSuccesses": 0,
+  "ios17Runtime": false,
+  "releaseTestHooksExcluded": false,
+  "cases": [
+    {
+      "target": "PrivateMomentsUITests",
+      "suite": "PrivateMomentsUITests",
+      "name": "testExpandedTimelineSearchEditsClearsAndRetainsFilters",
+      "result": "failed"
+    },
+    {
+      "target": "PrivateMomentsUITests",
+      "suite": "PrivateMomentsUITests",
+      "name": "testTimelineLongSearchWrapsAndFindsTheRecord",
+      "result": "passed"
+    }
+  ]
+}
