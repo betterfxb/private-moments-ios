@@ -1199,6 +1199,7 @@ final class PrivateMomentsUITests: XCTestCase {
             let app = makeApp(language: language)
             app.launch()
             defer { app.terminate() }
+            let usesAccessibilityLayout = app.buttons["today.weekMenu"].exists
 
             let screenshots = "Today-\(language)-History"
             let choose = app.buttons["today.chooseDate"]
@@ -1237,6 +1238,9 @@ final class PrivateMomentsUITests: XCTestCase {
             let yesterdayAction = app.buttons["today.selectYesterday"]
             XCTAssertEqual(yesterdayAction.label, english ? "Yesterday" : "昨天")
             tap(yesterdayAction, in: app)
+            if usesAccessibilityLayout {
+                XCTAssertTrue(app.navigationBars[english ? "Date" : "日期"].exists)
+            }
             capture("\(screenshots)-01-Choose", app, stableSurface: yesterdayAction)
             tap(showDay, in: app)
             guard assertSelectedDayRevealed() else { return }
@@ -1260,7 +1264,8 @@ final class PrivateMomentsUITests: XCTestCase {
             tap(relaxed, in: app)
             XCTAssertTrue(relaxed.isSelected)
             let note = "Tea after an evening walk."
-            enterCalendarNote(note, language: language, screenshot: "\(screenshots)-04-Note", app: app)
+            enterCalendarNote(note, language: language, screenshot: "\(screenshots)-04-Note", app: app,
+                              toolbarSaveOnly: occurrence.exists)
             tap(save, in: app)
             XCTAssertTrue(add.waitForExistence(timeout: 8))
             XCTAssertEqual(title.label, shortDate)
@@ -1294,7 +1299,7 @@ final class PrivateMomentsUITests: XCTestCase {
             XCTAssertEqual(savedNote.label, note)
             let tagLabel = english ? "Relaxed" : "放松"
             let savedTag = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", tagLabel)).firstMatch
-            reveal(savedTag, in: app)
+            revealFully(from: savedTag, through: savedTag, in: app)
             XCTAssertTrue(savedTag.label.components(separatedBy: " · ").contains(tagLabel))
             capture("\(screenshots)-07-Saved-Tag", app, stableSurface: savedTag)
         }
@@ -1346,7 +1351,8 @@ final class PrivateMomentsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["recap.tag.\(tag)"].isSelected)
     }
 
-    private func enterCalendarNote(_ text: String, language: String, screenshot: String, app: XCUIApplication) {
+    private func enterCalendarNote(_ text: String, language: String, screenshot: String, app: XCUIApplication,
+                                   toolbarSaveOnly: Bool = false) {
         let note = app.textViews["recap.note"]
         tap(note, in: app)
         let keyboard = app.keyboards.firstMatch
@@ -1362,9 +1368,17 @@ final class PrivateMomentsUITests: XCTestCase {
         XCTAssertTrue(done.isHittable)
         XCTAssertLessThanOrEqual(count.frame.maxY, keyboard.frame.minY + 2)
         XCTAssertFalse(count.frame.intersects(done.frame))
+        if toolbarSaveOnly {
+            let toolbarSave = app.buttons["recap.saveToolbar"]
+            XCTAssertTrue(toolbarSave.isHittable)
+            XCTAssertFalse(toolbarSave.frame.intersects(keyboard.frame))
+            XCTAssertFalse(app.buttons["recap.save"].exists,
+                           "While typing, the keyboard accessory must not cover a second save action.")
+        }
         capture(screenshot, app, stableSurface: count)
         dismissRecapKeyboard(language: language, app: app)
         XCTAssertEqual(note.value as? String, text)
+        if toolbarSaveOnly { XCTAssertTrue(app.buttons["recap.save"].exists) }
         reveal(count, in: app)
         XCTAssertEqual(count.label, expected)
     }

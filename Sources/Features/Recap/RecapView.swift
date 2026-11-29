@@ -43,6 +43,9 @@ struct RecapView: View {
     private var usesJournalPalette: Bool { isQuickRecord || tagsOnly || isCalendarEntry }
     private var actionColor: Color { usesJournalPalette ? AppColors.journalAccent : AppColors.accentText }
     private var actionBackground: Color { usesJournalPalette ? AppColors.journalSelection : AppColors.accentWash }
+    private var showsOnlyToolbarSaveWhileTyping: Bool {
+        focusedField == .note && dynamicTypeSize.isAccessibilitySize && UIDevice.current.userInterfaceIdiom == .phone
+    }
 
     private struct ReflectionSnapshot: Equatable {
         let mood: MomentMood
@@ -154,7 +157,7 @@ struct RecapView: View {
                 }
                 .padding(.horizontal, AppSpacing.page)
                 .padding(.top, 18)
-                .padding(.bottom, 30 + (focusedField == .tag ? keyboardDismissTargetSize : 0))
+                .padding(.bottom, 30 + (focusedField == .tag || showsOnlyToolbarSaveWhileTyping ? keyboardDismissTargetSize : 0))
                 .frame(maxWidth: 680)
                 .frame(maxWidth: .infinity)
             }
@@ -439,8 +442,8 @@ struct RecapView: View {
                 showingOccurrencePicker = true
             } label: {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Occurrence date")
-                    Text(timing.occurredAt.formatted(date: .long, time: .omitted))
+                    Text("Date")
+                    Text(timing.occurredAt.formatted(date: .abbreviated, time: .omitted))
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -734,22 +737,24 @@ struct RecapView: View {
             ErrorNotice(message: errorMessage)
         }
 
-        Button(action: saveMoment) {
-            Label(existingMoment == nil ? "Save privately" : "Save changes", systemImage: "checkmark")
+        if !showsOnlyToolbarSaveWhileTyping {
+            Button(action: saveMoment) {
+                Label(existingMoment == nil ? "Save privately" : "Save changes", systemImage: "checkmark")
+            }
+            .buttonStyle(PrimaryActionButtonStyle(
+                fill: usesJournalPalette ? AppColors.homeCoverAction : AppColors.accent,
+                text: usesJournalPalette ? AppColors.homeCoverActionText : AppColors.onAccent
+            ))
+            .disabled(!canSave)
+            .accessibilityIdentifier("recap.save")
+            .accessibilityHint(
+                noteValidationMessage != nil
+                    ? "Shorten the private note to 10,000 characters and 60 KB or less to save."
+                    : (store.isStorageAvailable
+                        ? "Saves this record on this device."
+                        : "Load your journal before saving a record.")
+            )
         }
-        .buttonStyle(PrimaryActionButtonStyle(
-            fill: usesJournalPalette ? AppColors.homeCoverAction : AppColors.accent,
-            text: usesJournalPalette ? AppColors.homeCoverActionText : AppColors.onAccent
-        ))
-        .disabled(!canSave)
-        .accessibilityIdentifier("recap.save")
-        .accessibilityHint(
-            noteValidationMessage != nil
-                ? "Shorten the private note to 10,000 characters and 60 KB or less to save."
-                : (store.isStorageAvailable
-                    ? "Saves this record on this device."
-                    : "Load your journal before saving a record.")
-        )
     }
 
     private func sectionTitle(_ title: LocalizedStringKey) -> some View {

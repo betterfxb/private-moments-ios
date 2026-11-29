@@ -257,6 +257,7 @@ struct TodayView: View {
                         }
                     }
                 }
+                .padding(.top, selectedDate == nil ? 0 : 12)
                 .id(ScrollAnchor.selectedDay)
 
                 VStack(spacing: 4) {
@@ -342,7 +343,7 @@ struct TodayView: View {
                     .frame(maxWidth: 520)
                     .frame(maxWidth: .infinity)
             }
-            .navigationTitle("View a day")
+            .navigationTitle(dynamicTypeSize.isAccessibilitySize ? LocalizedStringKey("Date") : LocalizedStringKey("View a day"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
