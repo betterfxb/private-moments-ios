@@ -27,3 +27,5 @@
 ## 第 48 批 · 让编辑中的备注保持可见
 
 两种字号的基线均复现横屏备注遮挡。标准字号下备注框从 `y = 1048.5` 开始，最大辅助字号为 `y = 898.5`，软件键盘从 `y = 589` 开始。窗口重排后使用现有滚动容器定位当前备注框，保留编辑器、草稿和焦点。原生测试直接比较编辑框、导航栏、键盘和工具栏的位置，再从软件键盘继续输入。[标准字号基线](evidence/batch-47/46204873342/ipad-light/Pad-journal-live-note-landscape.png) · [最大辅助字号基线](evidence/batch-47/46204876805/ipad-dark-accessibility/Pad-journal-live-note-landscape.png) · [原生滚动定位](https://developer.apple.com/documentation/swiftui/scrollviewproxy/scrollto(_:anchor:))
+
+`2bc7b0c` 标准字号通过。横屏后的备注框位于 `y = 285.5–381.5`，工具栏计数从 `y = 505` 开始。截图中可看到两行备注、当前光标和保存动作。窗口拖动实际经过 630、513、761 点。最大辅助字号作业的设备报告已横向，应用窗口仍保持竖向，未执行新的遮挡断言。后续先在系统全屏状态旋转，再启用系统窗口模式做拖动，避免把两个系统行为绑定到同一前置设置。[标准字号作业](https://github.com/betterfxb/private-moments-ios/actions/runs/46211961746) · [修正后原图](evidence/batch-48/46211961746/ipad-light/Pad-journal-live-note-landscape.png) · [最大辅助字号旋转失败作业](https://github.com/betterfxb/private-moments-ios/actions/runs/46211961749)

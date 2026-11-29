@@ -1858,7 +1858,6 @@ final class PrivateMomentsUITests: XCTestCase {
 
     func testIPadJournalKeyboardContinuity() throws {
         XCUIDevice.shared.orientation = .portrait
-        guard enableIPadWindowedApps(scrollSidebar: true) else { return }
         let app = makeApp()
         app.launch()
         rotateInterface(.portrait, stage: "journal-keyboard-start", language: "en", app: app)
@@ -1896,6 +1895,11 @@ final class PrivateMomentsUITests: XCTestCase {
         let rotatedTag = assertLiveKeyboardInput(in: app, field: tag, counter: tagCount, otherCounter: noteCount,
                                                  previous: draftTag, key: "x", screenshot: "Pad-journal-live-tag-portrait")
         app.buttons["recap.dismissKeyboard"].tap()
+
+        // Rotate the full-screen app before entering Windowed Apps for the drag checks.
+        guard enableIPadWindowedApps(scrollSidebar: true) else { return }
+        app.activate()
+        waitForStableFrame(app.windows.firstMatch, message: "The journal window must settle after enabling Windowed Apps.")
         let entry = try resizeIPadWindow(app, targetWidth: wide.width * 0.61, name: "journal-live-entry",
                                          targetHeight: wide.height * 0.66)
         XCTAssertLessThanOrEqual(entry.width, wide.width * 0.68)
