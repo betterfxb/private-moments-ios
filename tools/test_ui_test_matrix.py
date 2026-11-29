@@ -86,6 +86,15 @@ class UITestMatrixTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             matrix("full", "ipad-light", "tag-entry")
 
+    def test_home_date_journey_is_an_opt_in_compact_scope(self):
+        self.assertFalse(any(job["suite"] == "home-date-journey" for job in matrix("full")["include"]))
+        for profile in ["compact-light", "compact-dark-accessibility"]:
+            with self.subTest(profile=profile):
+                job, = matrix("full", profile, "home-date-journey")["include"]
+                self.assertEqual((job["profile"], job["suite"]), (profile, "home-date-journey"))
+        with self.assertRaises(ValueError):
+            matrix("full", "ipad-light", "home-date-journey")
+
     def test_unknown_scope_or_profile_fails_closed(self):
         for scope, profile in [("unknown", "compact-light"), ("input", "unknown"), ("full", "unknown")]:
             with self.subTest(scope=scope, profile=profile), self.assertRaises(ValueError):

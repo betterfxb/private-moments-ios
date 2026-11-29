@@ -131,9 +131,16 @@ class VerificationScopeTests(unittest.TestCase):
                           '-only-testing:' + PREFIX + 'testOversizedCustomTagCanBeCorrectedWithoutLeavingTheKeyboard',
                           '-only-testing:' + PREFIX + 'testQuickRecordCanBeCompletedLaterAndReusesCustomTags'])
 
+    def test_home_date_journey_selects_the_home_to_timeline_path(self):
+        result = self.script(PRIVATE_MOMENTS_UI_ACCEPTANCE_PART='home-date-journey')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual([line for line in result.stdout.splitlines() if line.startswith('-only-testing:')],
+                         ['-only-testing:' + PREFIX + 'testHomeDateBackfillCanBeFoundInTimeline'])
+
     def test_acceptance_part_rejects_invalid_or_mixed_scopes(self):
         self.assertNotEqual(self.script(PRIVATE_MOMENTS_UI_ACCEPTANCE_PART='unknown').returncode, 0)
-        for part in ['gallery', 'core', 'reading', 'journal-features', 'timeline-tags', 'review-calendar', 'tag-entry']:
+        for part in ['gallery', 'core', 'reading', 'journal-features', 'timeline-tags', 'review-calendar',
+                     'tag-entry', 'home-date-journey']:
             for key in ['INPUT_ONLY', 'BACKUP_ONLY', 'PERFORMANCE_ONLY', 'WEEK_REVIEW_ONLY',
                         'ROTATION_ONLY', 'GALLERY_ONLY']:
                 with self.subTest(part=part, key=key):

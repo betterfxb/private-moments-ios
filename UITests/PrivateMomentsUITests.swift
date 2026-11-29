@@ -1192,6 +1192,114 @@ final class PrivateMomentsUITests: XCTestCase {
         }
     }
 
+    func testHomeDateBackfillCanBeFoundInTimeline() throws {
+        for language in ["en", "zh-Hans"] {
+            let english = language == "en"
+            let locale = Locale(identifier: english ? "en_US" : "zh_CN")
+            let app = makeApp(language: language)
+            app.launch()
+            defer { app.terminate() }
+
+            let screenshots = "Today-\(language)-History"
+            let choose = app.buttons["today.chooseDate"]
+            let showDay = app.buttons["today.applyDate"]
+            let title = app.staticTexts["today.dateFilterTitle"]
+            let add = app.buttons["today.addSelectedDate"]
+            let save = app.buttons["recap.saveToolbar"]
+
+            func assertSelectedDayRevealed() -> Bool {
+                let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                    title.exists && title.isHittable && add.exists && add.isHittable
+                }, object: nil)
+                if XCTWaiter.wait(for: [ready], timeout: 8) != .completed {
+                    captureFailure("\(screenshots)-action-missing", app)
+                    XCTFail("After choosing a date, its heading and Add action must be reachable without scrolling.")
+                    return false
+                }
+                XCTAssertGreaterThanOrEqual(title.frame.minY, app.navigationBars.firstMatch.frame.maxY - 2)
+                assertAboveBottomTabBar(add, message: "The dated Add action must be fully above the bottom tabs.", app: app)
+                return true
+            }
+
+            tap(choose, in: app)
+            tap(app.buttons["today.selectToday"], in: app)
+            tap(showDay, in: app)
+            guard assertSelectedDayRevealed() else { return }
+            let todayTitle = title.label
+            tap(add, in: app)
+            tap(save, in: app)
+            XCTAssertTrue(choose.waitForExistence(timeout: 8))
+
+            let yesterday = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: -1, to: .now))
+            let shortDate = Date.FormatStyle(date: .abbreviated, time: .omitted, locale: locale).format(yesterday)
+            let longDate = Date.FormatStyle(date: .long, time: .omitted, locale: locale).format(yesterday)
+            tap(choose, in: app)
+            let yesterdayAction = app.buttons["today.selectYesterday"]
+            XCTAssertEqual(yesterdayAction.label, english ? "Yesterday" : "昨天")
+            tap(yesterdayAction, in: app)
+            capture("\(screenshots)-01-Choose", app, stableSurface: yesterdayAction)
+            tap(showDay, in: app)
+            guard assertSelectedDayRevealed() else { return }
+            XCTAssertNotEqual(title.label, todayTitle)
+            XCTAssertEqual(title.label, shortDate)
+            XCTAssertEqual(add.label, english ? "Add for this day" : "补记这一天")
+            XCTAssertEqual(app.buttons.matching(identifier: "moment.row").count, 0)
+            capture("\(screenshots)-02-Day", app, stableSurface: add)
+
+            tap(add, in: app)
+            XCTAssertTrue(save.waitForExistence(timeout: 8))
+            let occurrence = app.buttons["recap.date.open"]
+            if occurrence.exists {
+                revealFully(from: occurrence, through: occurrence, in: app)
+                XCTAssertEqual(occurrence.value as? String, longDate)
+                capture("\(screenshots)-03-Form", app, stableSurface: occurrence)
+            } else {
+                capture("\(screenshots)-03-Form", app, stableSurface: save)
+            }
+            let relaxed = app.buttons["recap.tag.Relaxed"]
+            tap(relaxed, in: app)
+            XCTAssertTrue(relaxed.isSelected)
+            let note = "Tea after an evening walk."
+            enterCalendarNote(note, language: language, screenshot: "\(screenshots)-04-Note", app: app)
+            tap(save, in: app)
+            XCTAssertTrue(add.waitForExistence(timeout: 8))
+            XCTAssertEqual(title.label, shortDate)
+            XCTAssertEqual(app.buttons.matching(identifier: "moment.row").count, 1)
+
+            selectTab("Timeline", "时间线", language: language, app: app)
+            let count = app.staticTexts["timeline.resultCount"]
+            reveal(count, in: app)
+            XCTAssertEqual(count.label, english ? "2 moments" : "2 条记录")
+            let search = revealTimelineSearch(in: app)
+            tap(search, in: app)
+            search.typeText("Relaxed")
+            guard submitTimelineSearch(language: language, app: app) else { return }
+            let result = app.buttons.matching(identifier: "moment.row").firstMatch
+            let match = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                !app.keyboards.firstMatch.exists && count.exists &&
+                    count.label == (english ? "1 moment" : "1 条记录") && result.isHittable
+            }, object: nil)
+            if XCTWaiter.wait(for: [match], timeout: 10) != .completed {
+                captureFailure("\(screenshots)-timeline-result-missing", app)
+                return XCTFail("The tag query must reveal the saved historical record without scrolling.")
+            }
+            capture("\(screenshots)-05-Timeline", app, stableSurface: result)
+            tap(result, in: app)
+            let savedDate = app.staticTexts["detail.occurrenceDate"]
+            reveal(savedDate, in: app)
+            XCTAssertTrue(savedDate.label.contains(longDate), "The Timeline detail must preserve the chosen day.")
+            capture("\(screenshots)-06-Detail", app, stableSurface: savedDate)
+            let savedNote = app.staticTexts["detail.note"]
+            reveal(savedNote, in: app)
+            XCTAssertEqual(savedNote.label, note)
+            let tagLabel = english ? "Relaxed" : "放松"
+            let savedTag = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", tagLabel)).firstMatch
+            reveal(savedTag, in: app)
+            XCTAssertTrue(savedTag.label.components(separatedBy: " · ").contains(tagLabel))
+            capture("\(screenshots)-07-Saved-Tag", app, stableSurface: savedTag)
+        }
+    }
+
     private func tagEditorField(in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: "recap.newTag").firstMatch
     }
