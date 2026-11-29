@@ -27,7 +27,7 @@ struct MomentTimelineView: View {
     @State private var showingDateAndTag = false
     @State private var isSearchPresented = false
     @State private var showingExpandedSearch = false
-    @State private var submittedQuery: String?
+    @State private var submittedExpandedQuery: String?
     @State private var revealExpandedResults = false
     @FocusState private var isSearchFocused: Bool
     @State private var searchSubmissionID = UUID()
@@ -51,7 +51,7 @@ struct MomentTimelineView: View {
     private var hasActiveFilters: Bool { filter != .all || favoritesOnly || dateAndTag.isActive || !query.isEmpty }
 
     private var showsFullQuery: Bool {
-        dynamicTypeSize.isAccessibilitySize && !isSearchFocused && !query.isEmpty && submittedQuery == query
+        dynamicTypeSize.isAccessibilitySize && !isSearchFocused && !query.isEmpty && submittedExpandedQuery == query
     }
 
     private var showsAccessibilitySearchScope: Bool {
@@ -184,7 +184,7 @@ struct MomentTimelineView: View {
             }) {
                 ExpandedTimelineSearch(query: searchText) { draft in
                     searchInput.wrappedValue = draft
-                    submittedQuery = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+                    submittedExpandedQuery = draft.trimmingCharacters(in: .whitespacesAndNewlines)
                     revealExpandedResults = true
                 }
             }
@@ -210,7 +210,7 @@ struct MomentTimelineView: View {
         .toolbarBackground(AppColors.homePaper, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbar {
-            if dynamicTypeSize.isAccessibilitySize {
+            if dynamicTypeSize.isAccessibilitySize && !isSearchPresented {
                 ToolbarItem(placement: .topBarLeading) {
                     expandedSearchButton(inSearchResults: false)
                 }
@@ -232,7 +232,7 @@ struct MomentTimelineView: View {
         }
         .searchable(text: searchInput, isPresented: $isSearchPresented, prompt: "Search moments")
         .modifier(TimelineSearchSubmission(focus: $isSearchFocused) {
-            submittedQuery = query
+            submittedExpandedQuery = nil
             searchSubmissionID = UUID()
         })
         .task { store.reload() }
@@ -368,7 +368,7 @@ struct MomentTimelineView: View {
             searchTiming?.reset()
             #endif
             searchText = ""
-            submittedQuery = nil
+            submittedExpandedQuery = nil
             filter = .all
             favoritesOnly = false
             dateAndTag = TimelineDateAndTag()
