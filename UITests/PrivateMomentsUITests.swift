@@ -1973,16 +1973,16 @@ final class PrivateMomentsUITests: XCTestCase {
 
     private func typeLiveJournalText(_ text: String, in field: XCUIElement, app: XCUIApplication) {
         tap(field, in: app)
-        let keyboard = app.keyboards.firstMatch
-        XCTAssertTrue(keyboard.waitForExistence(timeout: 10) && keyboard.isHittable)
+        waitForStableFrame(app.keyboards.firstMatch, requireHittable: true,
+                           message: "The software keyboard must be usable before entering text.")
         field.typeText(text)
         XCTAssertEqual(field.value as? String, text)
     }
 
     private func focusLiveJournalField(_ field: XCUIElement, expecting text: String, in app: XCUIApplication) {
         tap(field, in: app)
-        let keyboard = app.keyboards.firstMatch
-        XCTAssertTrue(keyboard.waitForExistence(timeout: 10) && keyboard.isHittable)
+        waitForStableFrame(app.keyboards.firstMatch, requireHittable: true,
+                           message: "The software keyboard must be usable after returning to the editor.")
         XCTAssertEqual(field.value as? String, text)
     }
 
