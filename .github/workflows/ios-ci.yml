@@ -249,7 +249,8 @@ jobs:
               if devices:
                   device = devices[0]
                   udid = device["udid"]
-                  if os.environ.get("SIMULATOR_SCENARIO") in {"journal-keyboard-rotation", "journal-keyboard-resize"}:
+                  disposable = os.environ.get("SIMULATOR_SCENARIO") in {"journal-keyboard-rotation", "journal-keyboard-resize"}
+                  if disposable:
                       udid = subprocess.check_output([
                           "xcrun", "simctl", "create", "Private Moments iPad validation",
                           device["deviceTypeIdentifier"], runtime,
@@ -257,9 +258,17 @@ jobs:
                       print("Created a disposable simulator for this diagnostic.", file=sys.stderr)
                   print("Selected: {} ({})".format(device["name"], runtime), file=sys.stderr)
                   print("platform=iOS Simulator,id={}".format(udid))
+                  if disposable:
+                      print(device["deviceTypeIdentifier"])
+                      print(runtime)
                   raise SystemExit(0)
           raise SystemExit("No simulator matched the pinned SDK runtime and required device profile.")
           ')"
+          if [[ "$destination" == *$'\n'* ]]; then
+            metadata="${destination#*$'\n'}"
+            destination="${destination%%$'\n'*}"
+            printf 'PM_IPAD_DEVICE_TYPE=%s\nPM_IPAD_RUNTIME=%s\n' "${metadata%%$'\n'*}" "${metadata#*$'\n'}" >> "$GITHUB_ENV"
+          fi
           echo "IOS_SIMULATOR_DESTINATION=$destination" >> "$GITHUB_ENV"
           printf 'Selected simulator: %s\n' "$destination"
           simulator_id="${destination##*id=}"
@@ -268,6 +277,7 @@ jobs:
           xcrun simctl ui "$simulator_id" content_size "$SIMULATOR_TEXT_SIZE"
 
       - name: Build and run selected XCTest scope
+        id: native-checks
         timeout-minutes: ${{ matrix.test_timeout_minutes || matrix.timeout_minutes }}
         env:
           PRIVATE_MOMENTS_DERIVED_DATA: ${{ runner.temp }}/PrivateMomentsDerivedData
@@ -285,7 +295,22 @@ jobs:
           PRIVATE_MOMENTS_UI_ROTATION_ONLY: ${{ (matrix.suite == 'rotation' || inputs.rotation_smoke) && '1' || '0' }}
           PRIVATE_MOMENTS_UI_ROTATION_START: ${{ inputs.rotation_start || 'reference' }}
           PRIVATE_MOMENTS_UI_IPAD_TESTS: ${{ startsWith(matrix.family, 'ipad') && '1' || '0' }}
-        run: bash scripts/verify-mac.sh
+          SIMULATOR_APPEARANCE: ${{ matrix.appearance }}
+          SIMULATOR_TEXT_SIZE: ${{ matrix.text_size }}
+        run: |
+          if [[ "$PRIVATE_MOMENTS_UI_ROTATION_START" == 'journal-keyboard-rotation' ]]; then
+            bash scripts/verify-ipad-rotation.sh
+          else
+            bash scripts/verify-mac.sh
+          fi
+
+      - name: Upload first iPad rotation preflight failure
+        if: ${{ always() && steps.native-checks.outputs.rotation_preflight_retry == '1' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: private-moments-rotation-preflight-${{ matrix.profile }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/RotationPreflight
+          if-no-files-found: error
 
       - name: Read backup flow diagnostics
         if: ${{ always() && env.IOS_SIMULATOR_DESTINATION != '' }}

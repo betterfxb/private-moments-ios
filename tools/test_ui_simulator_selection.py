@@ -42,7 +42,8 @@ class SimulatorSelectionTests(unittest.TestCase):
         for scenario in ('journal-keyboard-rotation', 'journal-keyboard-resize'):
             with self.subTest(scenario=scenario):
                 command = Mock(side_effect=['26.2\n', 'new-device\n'])
-                self.assertEqual(choose('ipad', devices, scenario, command), (0, 'platform=iOS Simulator,id=new-device'))
+                destination = '\n'.join(('platform=iOS Simulator,id=new-device', model, runtime))
+                self.assertEqual(choose('ipad', devices, scenario, command), (0, destination))
                 command.assert_called_with(['xcrun', 'simctl', 'create', 'Private Moments iPad validation', model, runtime], text=True)
 
     def test_mini_selects_a_real_mini_instead_of_first_ipad(self):

@@ -16,12 +16,20 @@
 
 本地接线测试先在两个新增场景上按预期失败，补齐 Bash 和工作流分派后通过。在 `9546e5e` 的首轮四个原生作业中，标准与最大辅助字号都确认全屏窗口实际经过 1032 × 1376 → 1376 × 1032 → 1032 × 1376 点，也在单独作业中确认窗口实际经过 630 → 513 → 768 点。[标准旋转](https://github.com/betterfxb/private-moments-ios/actions/runs/46218230792) · [最大字号旋转](https://github.com/betterfxb/private-moments-ios/actions/runs/46218230460) · [标准缩放](https://github.com/betterfxb/private-moments-ios/actions/runs/46218230464) · [最大字号缩放](https://github.com/betterfxb/private-moments-ios/actions/runs/46218229841)
 
-同一源码第二轮有一台最大字号模拟器在首次录入前未旋转窗口，两种横向设备读数均未改变 1032 × 1376 点窗口。为排除镜像预装模拟器的状态差异，这两个分项改用 `simctl create` 创建同型号、同运行时的新设备，然后配置外观和字号。是否有图像状态影响仍需由重复作业观察。[未通过作业](https://github.com/betterfxb/private-moments-ios/actions/runs/46219325496) · [Apple 命令行工具](https://developer.apple.com/documentation/xcode/xcode-command-line-tool-reference)
+同一源码第二轮有一台最大字号模拟器在首次录入前未旋转窗口，两种横向设备读数均未改变 1032 × 1376 点窗口。为排除镜像预装模拟器的状态差异，这两个分项改用 `simctl create` 创建同型号、同运行时的新设备，然后配置外观和字号。[未通过作业](https://github.com/betterfxb/private-moments-ios/actions/runs/46219325496) · [系统现场](evidence/batch-50/46219325496/ipad-dark-accessibility/Rotation-system-after-unavailable-journal-rotation-readiness-en.png) · [Apple 命令行工具](https://developer.apple.com/documentation/xcode/xcode-command-line-tool-reference)
 
-`4ebf5a6` 新建设备后四项原生作业均通过。两种字号均再次完成全屏旋转，并在对应窄窗作业分别实测 520 与 513 点，再扩大到 768 点。每个作业从独立设备启动，读取真实软件键盘输入和已保存详情。故障的可观察边界已确认在键盘打开前，镜像预装状态是否为根因仍待确认。[标准旋转](https://github.com/betterfxb/private-moments-ios/actions/runs/46220695852) · [最大字号旋转](https://github.com/betterfxb/private-moments-ios/actions/runs/46220695441) · [标准缩放](https://github.com/betterfxb/private-moments-ios/actions/runs/46220695674) · [最大字号缩放](https://github.com/betterfxb/private-moments-ios/actions/runs/46220765096)
+`4ebf5a6` 新建设备后四项原生作业均通过。两种字号均再次完成全屏旋转，并在对应窄窗作业分别实测 520 与 513 点，再扩大到 768 点。每个作业从独立设备启动，读取真实软件键盘输入和已保存详情。故障的可观察边界已确认在键盘打开前，镜像预装状态是否为根因仍待确认。[标准旋转](https://github.com/betterfxb/private-moments-ios/actions/runs/46220695852) · [最大字号旋转](https://github.com/betterfxb/private-moments-ios/actions/runs/46220695441) · [标准缩放](https://github.com/betterfxb/private-moments-ios/actions/runs/46220695674) · [最大字号缩放](https://github.com/betterfxb/private-moments-ios/actions/runs/46220765096) · [横屏备注](evidence/batch-50/46220695441/ipad-dark-accessibility/Pad-journal-live-note-landscape.png) · [窄窗标签](evidence/batch-50/46220765096/ipad-dark-accessibility/Pad-journal-live-tag-narrow.png)
 
 ## 第 51 批 · 大字号周菜单直接选今天
 
 第 46 批的小屏最大辅助字号原图显示，周菜单首屏只能看到部分日期。当天为周六，用户需要滚动再选择。此次保留原生菜单、字阶和其他日期的时间顺序，把当前日放在首行并用已有的双语「今天」命名。无障碍名称继续提供完整日期和记录数。[原问题截图](evidence/batch-46/46133659866/compact-dark-accessibility/Week-menu-current-unavailable-en.png) · [系统菜单排序](https://developer.apple.com/documentation/swiftui/view/menuorder(_:))
 
-`ae6dee6` 保持应用源码原样。English 最大字号实测在打开菜单后，未直接显示以 `Today` 命名的可点条目，触发了本轮先行断言。[先行原生测试](https://github.com/betterfxb/private-moments-ios/actions/runs/46222052108)
+`ae6dee6` 使用原有应用源码。英文最大字号实测在打开菜单后，未直接显示以 `Today` 命名的可点条目，触发了本轮先行断言。[先行原生测试](https://github.com/betterfxb/private-moments-ios/actions/runs/46222052108) · [改动前截图](evidence/batch-51/46222052108/compact-dark-accessibility-gallery/Week-menu-today-missing-en.png)
+
+`e6da961` 在 iPhone SE（第 3 代）的最大辅助字号通过完整双语原生图库。两个语言打开菜单后即看到「今天」居首。用例比较了真实菜单行位置，分别点按今天和另一个日期，读取日期标题，再清除筛选并返回最近记录。原图显示保留了系统菜单样式和原有触控行高。[通过作业](https://github.com/betterfxb/private-moments-ios/actions/runs/46223157091) · [简体中文原图](evidence/batch-51/46223157091/compact-dark-accessibility-gallery/Week-menu-zh-Hans.png) · [英文原图](evidence/batch-51/46223157091/compact-dark-accessibility-gallery/Week-menu-en.png)
+
+## 第 52 批 · 同源码无签名回归
+
+以 `e6da961` 作为应用终稿，使用第 51 批通过的双语图库及新启动的 iPad 验证和核心原生作业。每个用例使用独立的模拟器或合成记录库。
+
+同一应用源码的集成作业再次观测到，新建的最大字号模拟器在键盘开启前也可能保持竖向。对这一场景增加一次恢复。XCTest 只有在预检阶段、设备已报告横向、应用在前台且整块显示与应用窗口都仍为竖向时才记录恢复标记。CI 留存首轮日志与 `.xcresult`，在同型号和运行时的新设备上重跑完整用例一次。焦点、输入、位置和保存断言均直接报告失败。第二次失败保留失败状态。Windows 的 Shell 行为测试覆盖首次通过、业务失败、一次恢复以及第二次失败。[终稿预检异常](https://github.com/betterfxb/private-moments-ios/actions/runs/46225517380)

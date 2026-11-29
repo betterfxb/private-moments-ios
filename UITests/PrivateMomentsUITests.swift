@@ -2422,7 +2422,17 @@ final class PrivateMomentsUITests: XCTestCase {
             rotated = waitForRotation()
         }
         guard rotated else {
-            print("Rotation failure state. Locale: \(language); stage: \(stage); requested: \(orientation.rawValue); observed device: \(XCUIDevice.shared.orientation.rawValue); app state: \(app.state.rawValue); window: \(window.frame).")
+            let observed = XCUIDevice.shared.orientation
+            let frame = window.frame
+            print("Rotation failure state. Locale: \(language); stage: \(stage); requested: \(orientation.rawValue); observed device: \(observed.rawValue); app state: \(app.state.rawValue); window: \(frame).")
+            if stage == "journal-rotation-readiness", observed.isLandscape, frame.height > frame.width,
+               app.state == .runningForeground {
+                let display = XCUIScreen.main.screenshot().image.size
+                if display.height > display.width {
+                    // The display stayed in portrait before either keyboard field was opened.
+                    print("PM_SIMULATOR_ROTATION_PREFLIGHT_DID_NOT_ROTATE")
+                }
+            }
             captureFailure("Rotation-interface-unavailable-\(stage)-\(language)", app)
             captureFailure("Rotation-system-after-unavailable-\(stage)-\(language)", XCUIApplication(bundleIdentifier: "com.apple.springboard"))
             return XCTFail("The actual app interface must rotate, not only the device orientation value.")
