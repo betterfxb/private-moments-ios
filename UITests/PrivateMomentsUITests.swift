@@ -3806,10 +3806,13 @@ final class PrivateMomentsUITests: XCTestCase {
 
     func testTimelineLongSearchWrapsAndFindsTheRecord() {
         let tag = "Winter walks by the river and letters from home"
+        let chineseQuery = "周末沿着河边散步去书店买一本诗集再回家一起喝茶"
         let app = makeApp()
         app.launchArguments.append("-pm-ui-test-review-comparison-fixture")
         app.launchEnvironment["PM_UI_TEST_REVIEW_LONG_TAG"] = tag
         app.launch()
+        defer { UIPasteboard.general.items = [] }
+        UIPasteboard.general.string = chineseQuery
         selectTab("Timeline", "时间线", language: "en", app: app)
         let open = app.buttons["timeline.openExpandedSearch"]
         guard open.waitForExistence(timeout: 6) else {
@@ -3831,7 +3834,37 @@ final class PrivateMomentsUITests: XCTestCase {
         }, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [wraps], timeout: 10), .completed)
         capture("Timeline-en-LongSearch-editing", app, stableSurface: field)
-        tap(app.buttons["timeline.expandedSearch.apply"], in: app)
+        let keyboard = app.keyboards.firstMatch
+        let paste = app.descendants(matching: .any).matching(identifier: "timeline.expandedSearch.paste").firstMatch
+        let clear = app.buttons["timeline.expandedSearch.clear"]
+        let apply = app.buttons["timeline.expandedSearch.apply"]
+        let reachable = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            guard keyboard.exists else { return false }
+            let assistant = app.otherElements["SystemInputAssistantView"].firstMatch
+            let assistantFrame = assistant.exists ? assistant.frame : .zero
+            let keyboardTop = assistantFrame.isEmpty || !assistantFrame.intersects(app.frame)
+                ? keyboard.frame.minY : min(keyboard.frame.minY, assistantFrame.minY)
+            return [paste, clear, apply].allSatisfy {
+                $0.exists && $0.isHittable && $0.isEnabled && $0.frame.maxY <= keyboardTop + 1
+            }
+        }, object: nil)
+        guard XCTWaiter.wait(for: [reachable], timeout: 8) == .completed else {
+            captureFailure("Timeline-en-LongSearch-keyboard-actions-obscured", app)
+            return XCTFail("Paste, Clear and Search must be reachable while the long query and keyboard are visible.")
+        }
+        clear.tap()
+        XCTAssertNotEqual(field.value as? String, tag)
+        XCTAssertTrue(keyboard.exists, "Clearing a draft must keep the keyboard ready.")
+        paste.tap()
+        let pasted = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            keyboard.exists && field.value as? String == chineseQuery
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [pasted], timeout: 8), .completed)
+        capture("Timeline-zh-Hans-LongSearch-keyboard-actions", app, stableSurface: field)
+        clear.tap()
+        field.typeText(tag)
+        XCTAssertEqual(field.value as? String, tag)
+        apply.tap()
         let complete = app.buttons["timeline.fullQuery"]
         revealFully(from: complete, through: complete, in: app)
         XCTAssertEqual(complete.value as? String, tag)
