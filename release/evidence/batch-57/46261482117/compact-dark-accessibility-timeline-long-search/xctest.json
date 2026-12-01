@@ -1,0 +1,24 @@
+{
+  "run": 46261482117,
+  "job": 141342153973,
+  "profile": "compact-dark-accessibility-timeline-long-search",
+  "source": "6857a2848c70134b8e63ea265a288be0454c17d6",
+  "testSucceeded": false,
+  "buildSuccesses": 0,
+  "ios17Runtime": false,
+  "releaseTestHooksExcluded": false,
+  "cases": [
+    {
+      "target": "PrivateMomentsUITests",
+      "suite": "PrivateMomentsUITests",
+      "name": "testExpandedTimelineSearchEditsClearsAndRetainsFilters",
+      "result": "failed"
+    },
+    {
+      "target": "PrivateMomentsUITests",
+      "suite": "PrivateMomentsUITests",
+      "name": "testTimelineLongSearchWrapsAndFindsTheRecord",
+      "result": "passed"
+    }
+  ]
+}
