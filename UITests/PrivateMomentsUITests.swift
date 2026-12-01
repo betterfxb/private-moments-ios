@@ -3898,8 +3898,8 @@ final class PrivateMomentsUITests: XCTestCase {
             let clearDraft = app.buttons["timeline.expandedSearch.clear"]
 
             func enter(_ text: String) {
+                tap(field, in: app)
                 if english {
-                    tap(field, in: app)
                     field.typeText(text)
                 } else {
                     UIPasteboard.general.string = text

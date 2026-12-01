@@ -513,6 +513,7 @@ struct MomentTimelineView: View {
 
 private struct ExpandedTimelineSearch: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @FocusState private var isFocused: Bool
     @State private var draft: String
     let onSearch: (String) -> Void
@@ -521,6 +522,8 @@ private struct ExpandedTimelineSearch: View {
         _draft = State(initialValue: query)
         self.onSearch = onSearch
     }
+
+    private var pinsEditingActions: Bool { isFocused && horizontalSizeClass == .compact }
 
     var body: some View {
         NavigationStack {
@@ -535,28 +538,23 @@ private struct ExpandedTimelineSearch: View {
                         .modifier(JournalInput())
                         .accessibilityIdentifier("timeline.expandedSearch.field")
                         .privacySensitive()
-                    HStack {
-                        PasteButton(payloadType: String.self) { values in
-                            if let text = values.first { draft = text }
-                        }
-                        .labelStyle(.iconOnly)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .accessibilityIdentifier("timeline.expandedSearch.paste")
-                        Spacer()
-                        Button("Clear") { draft = "" }
-                            .font(.system(.caption, design: .rounded).weight(.semibold))
-                            .frame(minWidth: 44, minHeight: 44)
-                            .disabled(draft.isEmpty)
-                            .accessibilityIdentifier("timeline.expandedSearch.clear")
+                    if !pinsEditingActions {
+                        editingActions
                     }
-                    .tint(AppColors.journalAccent)
                 }
                 .padding(.horizontal, AppSpacing.page)
-                .padding(.vertical, 16)
+                .padding(.vertical, pinsEditingActions ? 0 : 16)
                 .frame(maxWidth: 680)
                 .frame(maxWidth: .infinity)
             }
             .scrollDismissesKeyboard(.interactively)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if pinsEditingActions {
+                    editingActions
+                        .padding(.horizontal, AppSpacing.page)
+                        .background(AppColors.homePaper)
+                }
+            }
             .background(AppColors.homePaper.ignoresSafeArea())
             .navigationTitle("Full search")
             .navigationBarTitleDisplayMode(.inline)
@@ -574,6 +572,26 @@ private struct ExpandedTimelineSearch: View {
                 }
             }
         }
+    }
+
+    private var editingActions: some View {
+        HStack {
+            PasteButton(payloadType: String.self) { values in
+                if let text = values.first { draft = text }
+            }
+            .labelStyle(.iconOnly)
+            .frame(minWidth: 44, minHeight: 44)
+            .accessibilityIdentifier("timeline.expandedSearch.paste")
+
+            Spacer()
+
+            Button("Clear") { draft = "" }
+                .font(.system(pinsEditingActions ? .footnote : .caption, design: .rounded).weight(.semibold))
+                .frame(minWidth: 44, minHeight: 44)
+                .disabled(draft.isEmpty)
+                .accessibilityIdentifier("timeline.expandedSearch.clear")
+        }
+        .tint(AppColors.journalAccent)
     }
 }
 
