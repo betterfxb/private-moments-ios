@@ -513,6 +513,7 @@ struct MomentTimelineView: View {
 
 private struct ExpandedTimelineSearch: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @FocusState private var isFocused: Bool
     @State private var draft: String
@@ -580,13 +581,14 @@ private struct ExpandedTimelineSearch: View {
                 if let text = values.first { draft = text }
             }
             .labelStyle(.iconOnly)
+            .dynamicTypeSize(pinsEditingActions ? .large : dynamicTypeSize)
             .frame(minWidth: 44, minHeight: 44)
             .accessibilityIdentifier("timeline.expandedSearch.paste")
 
             Spacer()
 
             Button("Clear") { draft = "" }
-                .font(.system(pinsEditingActions ? .footnote : .caption, design: .rounded).weight(.semibold))
+                .font(.system(pinsEditingActions ? .caption2 : .caption, design: .rounded).weight(.semibold))
                 .frame(minWidth: 44, minHeight: 44)
                 .disabled(draft.isEmpty)
                 .accessibilityIdentifier("timeline.expandedSearch.clear")

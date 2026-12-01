@@ -3844,13 +3844,14 @@ final class PrivateMomentsUITests: XCTestCase {
             let assistantFrame = assistant.exists ? assistant.frame : .zero
             let keyboardTop = assistantFrame.isEmpty || !assistantFrame.intersects(app.frame)
                 ? keyboard.frame.minY : min(keyboard.frame.minY, assistantFrame.minY)
-            return [paste, clear, apply].allSatisfy {
+            let actionsReachable = [paste, clear, apply].allSatisfy {
                 $0.exists && $0.isHittable && $0.isEnabled && $0.frame.maxY <= keyboardTop + 1
             }
+            return actionsReachable && field.frame.maxY <= min(paste.frame.minY, clear.frame.minY) + 1
         }, object: nil)
         guard XCTWaiter.wait(for: [reachable], timeout: 8) == .completed else {
             captureFailure("Timeline-en-LongSearch-keyboard-actions-obscured", app)
-            return XCTFail("Paste, Clear and Search must be reachable while the long query and keyboard are visible.")
+            return XCTFail("The complete long query and its actions must fit above the software keyboard.")
         }
         clear.tap()
         XCTAssertNotEqual(field.value as? String, tag)
